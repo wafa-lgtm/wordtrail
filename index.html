@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfdcfb">
+<meta name="apple-mobile-web-app-title" content="Wordtrail">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<title>Wordtrail: IELTS practice</title>
+<meta name="description" content="Vocabulary levels, games and IELTS practice for listening, reading, writing and speaking.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%234B4FA6'/><path d='M4 25L12 11l5 8 4-6 7 12z' fill='%23FFD0C2'/><circle cx='23' cy='8' r='3' fill='%23FFC857'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Gabarito:wght@600;800&display=swap" rel="stylesheet" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"></div>
+<header>
+  <a class="brand" href="#/">Wordtrail</a>
+  <nav aria-label="Main">
+    <a href="#/"><span>Trail</span></a>
+    <a href="#/words"><span>Words</span></a>
+    <a href="#/games"><span>Games</span></a>
+    <a href="#/practice"><span>Practice</span></a>
+    <a href="#/progress"><span>Progress</span></a>
+    <a href="#/apply"><span><i>How to </i>apply</span></a>
+  </nav>
+  <button type="button" id="sounds"></button>
+</header>
+<p id="notice" role="alert" hidden></p>
+<main id="app" tabindex="-1"></main>
+<script src="js/icons.js"></script>
+<script src="js/words.js"></script>
+<script src="js/connectors.js"></script>
+<script src="js/pictures.js"></script>
+<script src="js/content.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/core.js"></script>
+<script src="js/pet.js"></script>
+<script src="js/games.js"></script>
+<script src="js/skills.js"></script>
+<script src="js/pages.js"></script>
+<script>
+  document.querySelectorAll("nav a").forEach(a => a.insertAdjacentHTML("afterbegin", icon(a.hash.slice(2) || "trail")));
+  route();
+  if (location.protocol === "https:" && "serviceWorker" in navigator) { // online copy only: save it on the device
+    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("voices")).catch(() => {});
+    navigator.storage?.persist?.();
+  }
+</script>
+</body>
+</html>
