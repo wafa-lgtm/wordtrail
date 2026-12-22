@@ -121,7 +121,7 @@ function writing(n) {
     const data = ex.table ? `\n\nData:\n${ex.table.map(r => r.join(" | ")).join("\n")}` : "";
     try {
       await navigator.clipboard.writeText(`Act as an IELTS examiner. Give an estimated band for each criterion (${criteria}), then my five most important mistakes with corrections, then three C1 words or phrases I could have used.\n\nTask ${ex.task}: ${ex.prompt}${data}\n\nMy answer (${wordCount(area.value)} words):\n${area.value}`);
-      status.textContent = "Copied. Paste it into Claude or another AI. The band it gives is only an estimate.";
+      status.textContent = "Copied. Paste it into an AI assistant. The band it gives is only an estimate.";
     } catch { status.textContent = "The browser blocked copying. Select your text and press Ctrl+C."; }
   };
 }

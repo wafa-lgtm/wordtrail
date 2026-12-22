@@ -80,4 +80,4 @@ This checks the content and the learning rules, and reports anything missing, su
 
 ## Development
 
-Wafaa Berbache found the problem, worked out the solution and tested the result. The app was built with AI assistance (Claude). All practice texts are original. The Kokoro voices, Emma and George, are under the Apache 2.0 licence.
+Wafaa Berbache found the problem, worked out the solution and tested the result. The app was built with AI assistance. All practice texts are original. The Kokoro voices, Emma and George, are under the Apache 2.0 licence.
