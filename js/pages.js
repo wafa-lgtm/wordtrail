@@ -11,6 +11,7 @@ function route() {
   cleanup.forEach(f => f());
   cleanup = [];
   stopVoice();
+  if (leaveBox.open) leaveBox.close(""); // the back button can leave the page behind it
   document.getElementById("notice").hidden = true;
   let [page = "", ...args] = location.hash.replace(/^#\/?/, "").split("/");
   if (!Object.hasOwn(PAGES, page)) page = "";
@@ -41,6 +42,8 @@ const backdrop = document.getElementById("backdrop");
   backdrop.innerHTML = `<i class="sun"></i>${[0, 1, 2].map(n => `<i class="cloud k${n}">${cloud}</i>`).join("")}<div class="floats"></div><svg class="hills" viewBox="0 0 1200 300" preserveAspectRatio="none">${hill(90, 46, 0.2, 1)}${hill(165, 34, 0.28, 2)}${hill(235, 22, 0.16, 3)}</svg>`;
 }
 function paintSky(theme) {
+  const hour = new Date().getHours();
+  document.body.dataset.time = hour < 5 || hour >= 20 ? "night" : hour >= 17 ? "evening" : "day"; // the same hours as the pet's sky
   if (document.body.dataset.theme === theme) return;
   document.body.dataset.theme = theme;
   const art = FLOATS[theme];
@@ -84,7 +87,6 @@ function ring(value, max) {
   return `<svg class="ring" viewBox="0 0 80 80" role="img" aria-label="${value} of ${max} points today"><circle cx="40" cy="40" r="33"/>${part ? `<circle cx="40" cy="40" r="33" class="part" pathLength="100" stroke-dasharray="${part * 100} 100"/>` : ""}<text x="40" y="47" text-anchor="middle">${part === 1 ? "Done" : value}</text></svg>`;
 }
 
-const PLACE_ICON = { c: "link", d: "link", p: "flame" };
 // What grows or floats beside the path in each place, on a 40 by 40 grid.
 const SIDE = {
   0: `<path d="M20 38V18M20 30q-9 0 -9 -8q9 0 9 8M20 26q9 0 9 -8q-9 0 -9 8" fill="#7FD0B0"/><circle cx="20" cy="13" r="7" fill="${RED}"/><circle cx="20" cy="13" r="2.500" fill="${SUN}"/>`,
@@ -97,14 +99,16 @@ const SIDE = {
   p: `<path d="M3 35L20 7L37 35ZM20 7V35M20 18L13 35" fill="${SUN}"/>`,
 };
 
-function trailMap(place, s, next) {
+let shown = null; // the place picked by hand; otherwise the one with your next level
+function trailMap(place) {
+  const s = PLACE_LIST.indexOf(place), next = TRAIL.find((l, n) => l.set === place.key && isOpen(state.stars, n) && !state.stars[l.id]);
   const levels = TRAIL.filter(l => l.set === place.key), got = levels.reduce((n, l) => n + (state.stars[l.id] || 0), 0);
   const x = k => 50 + Math.sin(k * 1.05 + s) * 26, y = k => 56 + k * 104, height = y(levels.length - 1) + 64;
   const road = levels.map((_, k) => k ? `C${x(k - 1)} ${y(k) - 52} ${x(k)} ${y(k) - 52} ${x(k)} ${y(k)}` : `M${x(0)} ${y(0)}`).join("");
   const stop = (l, k) => {
     const n = state.stars[l.id] || 0, open = isOpen(state.stars, TRAIL.indexOf(l));
     const inner = `<span class="stone">${icon(LOOK[l.kind][0])}${open ? "" : `<i class="shut">${icon("lock")}</i>`}</span><span class="label"><b>${l.name}</b><span>${l.about}</span>${n ? starRow(n) : open ? "" : `<span class="sr">Locked</span>`}</span>`;
-    return `<li class="${LOOK[l.kind][1]} ${l === next ? "here" : n ? "done" : open ? "" : "locked"} ${x(k) > 50 ? "flip" : ""}" style="left:${x(k)}%;top:${y(k)}px">${open ? `<a href="#/level/${l.id}">${inner}</a>` : `<div>${inner}</div>`}</li>`;
+    return `<li class="${LOOK[l.kind][1]} ${l === next ? "here" : n ? "done" : open ? "" : "locked"} ${x(k) > 50 ? "flip" : ""}" style="left:${x(k)}%;top:${y(k)}px">${open ? `<a href="#/level/${l.id}">${inner}</a>` : `<button type="button" data-locked="${place.levels[k - 1].name}">${inner}</button>`}</li>`;
   };
   return `<section class="place" id="place-${place.key}" tabindex="-1" style="--land:${SCENES[s % SCENES.length][1]}"><header>${scene(s, place.key)}<div><h2>${place.name}</h2><p>${place.about}. ${got} of ${levels.length * 3} stars.</p></div></header>
     <ol class="trail" style="height:${height}px"><svg viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true"><path d="${road}"/></svg>${levels.slice(1).map((_, k) => `<li class="side" aria-hidden="true" style="${k % 2 ? "left" : "right"}:${4 + k * 7 % 5}%;top:${y(k) + 34}px"><svg viewBox="0 0 40 40">${SIDE[place.key] || SIDE[place.key % 5]}</svg></li>`).join("")}${levels.map(stop).join("")}</ol></section>`;
@@ -112,23 +116,36 @@ function trailMap(place, s, next) {
 
 function home() {
   const next = nextLevel(), days = streak(state.days), due = dueWords().length, left = state.goal - todayXp();
+  const place = PLACE_LIST.find(p => p.key === (shown ?? next?.set)) || PLACE_LIST[0];
   const line = !state.xp ? "I am still in my egg. Finish one level and I will hatch!" : !days ? "Welcome back. Everything is where you left it." : left <= 0 ? "Today's goal is done. Anything more is a bonus." : `${left} points to today's goal.`;
   app.innerHTML = `${hero(line)}
     <a class="petbar" href="#/pet"><b>${escapeText(petName())}</b>${growth()}<em>${icon("brush")}${state.pet.name ? "Dress up" : "Name and dress"}</em></a>
     <section class="today">${ring(todayXp(), state.goal)}
-      <div><h1>${!state.xp ? "Your trail from B2 to C1" : next ? `Next: ${next.name}` : "You finished the trail"}</h1><p class="chips"><span>${icon("flame")}${plural(days, "day")} in a row</span><span>${icon("star")}${plural(starCount(), "star")}</span><span>${icon("words")}${plural(Object.keys(state.words).length, "word")} met</span></p>
-      <div class="actions">${next ? `<a class="btn" href="#/level/${next.id}">${icon("play")}${state.xp ? "Continue" : "Take the first step"}</a>` : ""}${due ? `<a class="btn quiet" href="#/review">${icon("again")}Review ${plural(due, "word")}</a>` : ""}</div></div></section>
-    <p class="pick places"><span>Go to</span> ${PLACE_LIST.map(p => `<button type="button" data-place="${p.key}">${icon(PLACE_ICON[p.key] || "trail")}${p.name}</button>`).join("")}</p>
-    ${PLACE_LIST.map((p, s) => trailMap(p, s, next)).join("")}
+      <div><h1>${!state.xp ? "Your trail from B2 to C1" : next ? `Next: ${next.name}` : "You finished the trail"}</h1><p class="chips"><span>${icon("flame")}${plural(days, "day")} in a row</span><span>${icon("star")}${plural(starCount(), "star")}</span><span>${icon("words")}${plural(Object.keys(state.words).length, "word")} met</span></p></div>
+      <div class="actions">${next ? `<a class="btn" href="#/level/${next.id}">${icon("play")}${state.xp ? "Continue" : "Take the first step"}</a>` : ""}${due ? `<a class="btn quiet" href="#/review" aria-label="Review ${plural(due, "word")}">${icon("again")}Review ${due}</a>` : ""}</div></section>
+    <h2 class="sr">Places</h2><div class="strip" role="group" aria-label="Choose a place">${PLACE_LIST.map((p, s) => {
+      const got = p.levels.reduce((n, _, k) => n + (state.stars[`${p.key}.${k}`] || 0), 0);
+      return `<button type="button" data-place="${p.key}" aria-pressed="${p === place}">${scene(s, p.key)}<b>${p.name}</b><span>${p.about.split(",")[0]}</span><progress max="${p.levels.length * 3}" value="${got}" aria-label="${got} of ${p.levels.length * 3} stars"></progress></button>`;
+    }).join("")}</div>
+    <div id="map">${trailMap(place)}</div>
     <p class="more">Your next set of words opens ${PLACES[SETS.length % PLACES.length].toLowerCase()}.</p>
     ${location.protocol === "https:" && !matchMedia("(display-mode: standalone)").matches ? `<section class="install"><h2>${icon("phone")}Keep it on your phone</h2><p><b>iPhone:</b> in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> in Chrome, tap the three dots, then Add to Home screen.</p><p>It then opens like any other app, works without internet, and keeps your progress safe. Progress stays on this device.</p></section>` : ""}`;
-  $$("[data-place]").forEach(b => { b.onclick = () => { const to = $(`#place-${b.dataset.place}`); to.scrollIntoView(); to.focus({ preventScroll: true }); }; });
+  const strip = $(".strip"), centre = b => strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
+  $$("[data-place]").forEach(b => { b.onclick = () => {
+    const to = PLACE_LIST.find(p => String(p.key) === b.dataset.place);
+    shown = to.key;
+    $$("[data-place]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("#map").innerHTML = trailMap(to);
+    centre(b);
+  }; });
+  centre($("[data-place][aria-pressed=true]"));
   wakePet();
 }
 
 function levelPage(id) {
   const n = TRAIL.findIndex(l => l.id === id), level = TRAIL[n];
   if (!level || !isOpen(state.stars, n)) { location.replace("#/"); return; }
+  shown = null;
   const words = SETS[level.set]?.words;
   const go = queue => lesson({ title: level.name, queue, level, again: route, exam: level.last });
   ({
@@ -167,12 +184,23 @@ const GUIDES = [
   ["d", "Connectors 2", "What each one does, what must come after it, and the mistake to avoid."],
   ["p", "Things to say", "Phrases for the speaking test and for essays, and the moment to use each one."],
 ];
-function wordsPage() {
-  const due = dueWords().length;
-  app.innerHTML = `<h1>Your words</h1><p>Each word has five dots to fill. You earn the next dot by remembering it after 1 day, then 3, 7 and 14, because longer gaps make memory last.</p>
-    ${due ? `<a class="btn" href="#/review">${icon("again")}Review ${plural(due, "word")}</a>` : `<p><b>Nothing to review right now.</b> Words come back here when it is time.</p>`}
-    ${SETS.map((s, i) => `<section><h2>${s.name}</h2><ul class="rows words">${s.words.map(w => `<li><button type="button" class="say round" data-say="${w.word}" aria-label="Hear ${w.word}">${ICON}</button><b>${w.word}</b><span>${w.meaning}</span>${dots(w)}</li>`).join("")}</ul><a class="btn quiet" href="#/set/${i}">${icon("cards")}Open the cards</a></section>`).join("")}
-    ${GUIDES.map(([key, name]) => `<section><h2>${name}</h2><ul class="rows words ${key === "p" ? "phrases" : ""}">${LINKS.filter(c => courseOf(c) === key).map(c => `<li><button type="button" class="say round" data-say="${c.word}" aria-label="Hear ${c.word}">${ICON}</button><b>${c.word}</b><span>${c.job}</span></li>`).join("")}</ul><a class="btn quiet" href="#/connectors/${key}">${icon("book")}Open the guide</a></section>`).join("")}`;
+const wordRow = w => `<li><button type="button" class="say round" data-say="${w.word}" aria-label="Hear ${w.word}">${ICON}</button><b>${w.word}</b><span>${w.meaning}</span>${dots(w)}</li>`;
+const linkRow = c => `<li><button type="button" class="say round" data-say="${c.word}" aria-label="Hear ${c.word}">${ICON}</button><b>${c.word}</b><span>${c.job}</span></li>`;
+function wordsPage(chosen) {
+  const due = dueWords().length, lists = [...SETS.map((s, i) => [String(i), s.name]), ...GUIDES];
+  const [key, name] = lists.find(l => l[0] === chosen) || lists.find(l => l[0] === String(state.place)) || lists[0], set = SETS[key];
+  const list = set ? `<ul class="rows words">${set.words.map(wordRow).join("")}</ul>` : `<ul class="rows words ${key === "p" ? "phrases" : ""}">${LINKS.filter(c => courseOf(c) === key).map(linkRow).join("")}</ul>`;
+  app.innerHTML = `<h1>Your words</h1>
+    <div class="due">${due ? `<p><b>${plural(due, "word")} to review.</b> Remember a word again after 1 day, then 3, 7 and 14, and it stays.</p><a class="btn" href="#/review">${icon("again")}Review now</a>` : `<p><b>Nothing to review right now.</b> Words come back here after 1 day, then 3, 7 and 14, because longer gaps make memory last.</p>`}</div>
+    <label class="find">${icon("find")}<span class="sr">Find a word</span><input id="find" placeholder="Find a word or a meaning" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="pick slide">${lists.map(([k, t]) => `<a href="#/words/${k}" ${k === key ? 'aria-current="true"' : ""}>${t}</a>`).join("")}</p>
+    <div id="list">${list}<a class="btn quiet" href="#/${set ? `set/${key}` : `connectors/${key}`}">${icon(set ? "cards" : "book")}${set ? "Open the cards" : "Open the guide"}</a></div>`;
+  $("#find").oninput = e => {
+    const q = norm(e.target.value), has = (...texts) => texts.some(t => norm(t).includes(q));
+    const found = [...ALL.filter(w => has(w.word, w.meaning, w.like)).map(wordRow), ...LINKS.filter(c => has(c.word, c.job)).map(linkRow)];
+    $(".pick").hidden = !!q;
+    $("#list").innerHTML = !q ? list : found.length ? `<ul class="rows words">${found.join("")}</ul>` : `<p class="due">No word here matches that. Try a shorter piece of it.</p>`;
+  };
 }
 function connectorsPage(chosen) {
   const [key, name, about] = GUIDES.find(g => g[0] === chosen) || GUIDES[0];
@@ -209,17 +237,19 @@ const TALK_GAMES = {
   talkListen: ["Listen closely", "Write the phrase you hear", () => take(phraseItems("phrase"), 6)],
 };
 function games(chosen = "all") {
-  app.innerHTML = `<h1>Games</h1><p>Short rounds. Every game earns points. The mixed quiz, letters, sentences and dictation also make your words stronger.</p>
-    <p class="pick"><span>Play with</span> ${[["all", "All words"], ...SETS.map((s, i) => [String(i), s.name])].map(([v, t]) => `<a href="#/games/${v}" ${v === chosen ? 'aria-current="true"' : ""}>${t}</a>`).join("")}</p>
-    ${deck(Object.entries(GAMES).map(([id, [name, about, best]]) => [`#/play/${id}/${chosen}`, LOOK[id], name, about, best?.()]))}
-    <h2>Connector quizzes</h2>${deck(Object.entries(LINK_GAMES).map(([id, [name, about]]) => [`#/play/${id}`, LOOK[id], name, about, id === "halves" && state.best.halves && `Best ${clock(state.best.halves)}`]))}
-    <h2>Things to say</h2>${deck(Object.entries(TALK_GAMES).map(([id, [name, about]]) => [`#/play/${id}`, LOOK[id], name, about]))}`;
+  const group = chosen === "c" || chosen === "p" ? chosen : "";
+  const tiles = (list, best = () => "") => deck(Object.entries(list).map(([id, [name, about]]) => [`#/play/${id}`, LOOK[id], name, about, best(id)]));
+  app.innerHTML = `<h1>Games</h1>
+    <p class="tabs">${[["", "words", "Words"], ["c", "link", "Connectors"], ["p", "talk", "Phrases"]].map(([k, ic, t]) => `<a href="#/games${k && `/${k}`}" ${k === group ? 'aria-current="true"' : ""}>${icon(ic)}${t}</a>`).join("")}</p>
+    ${group === "c" ? `<p>Short rounds with both connector courses.</p>${tiles(LINK_GAMES, id => id === "halves" && state.best.halves && `Best ${clock(state.best.halves)}`)}`
+      : group === "p" ? `<p>Things to say in the speaking test and in essays.</p>${tiles(TALK_GAMES)}`
+      : `<p class="pick slide">${[["all", "All words"], ...SETS.map((s, i) => [String(i), s.name])].map(([v, t]) => `<a href="#/games/${v}" ${v === chosen ? 'aria-current="true"' : ""}>${t}</a>`).join("")}</p>${deck(Object.entries(GAMES).map(([id, [name, about, best]]) => [`#/play/${id}/${chosen}`, LOOK[id], name, about, best?.()]))}<p>The mixed quiz, letters, sentences and dictation also make your words stronger.</p>`}`;
 }
 function play(game, chosen = "all") {
   const extra = { ...LINK_GAMES, ...TALK_GAMES };
   if (Object.hasOwn(extra, game)) {
     const [title, , make] = extra[game];
-    if (make) lesson({ title, queue: make(), exam: game === "linkTest", again: route }); else halvesGame(null, route);
+    if (make) lesson({ title, queue: make(), exam: game === "linkTest", home: Object.hasOwn(LINK_GAMES, game) ? "games/c" : "games/p", again: route }); else halvesGame(null, route);
     return;
   }
   if (!Object.hasOwn(GAMES, game)) { location.replace("#/games"); return; }
@@ -240,7 +270,7 @@ function play(game, chosen = "all") {
 const doneIn = (id, list) => list.filter((_, i) => state.done[`${id}-${i}`] !== undefined).length;
 function practice() {
   app.innerHTML = `<h1>Test practice</h1><p>The four parts of IELTS. Listening and reading are also on your trail.</p>
-    ${deck(SKILLS.map(([id, name, list, about]) => [`#/${id}`, LOOK[id], name, about, `${doneIn(id, list)} of ${list.length} done`]))}`;
+    ${deck(SKILLS.map(([id, name, list, about]) => [`#/${id}`, LOOK[id], name, about, `<progress max="${list.length}" value="${doneIn(id, list)}" aria-hidden="true"></progress>${doneIn(id, list)} of ${list.length} done`]))}`;
 }
 const GROUPS = [
   ["Not met yet", w => !state.words[w.word]],
@@ -258,8 +288,8 @@ function progressPage() {
   };
   app.innerHTML = `<h1>Your progress</h1>
     <a class="petbar" href="#/pet"><b>${escapeText(petName())}</b>${growth()}<em>${icon("paw")}Visit</em></a>
-    <section class="today">${ring(todayXp(), state.goal)}<div><h2>${todayXp()} of ${state.goal} points today</h2><p>Streak: ${plural(streak(state.days), "day")}. Stars: ${stars} of ${TRAIL.length * 3}. Points in total: ${state.xp}.</p>
-      <p class="pick"><span>Daily goal</span> ${[[40, "Light"], [80, "Steady"], [150, "Strong"]].map(([g, t]) => `<button type="button" data-goal="${g}" aria-pressed="${state.goal === g}">${t}, ${g}</button>`).join("")}</p></div></section>
+    <section class="today">${ring(todayXp(), state.goal)}<div><h2>${todayXp()} of ${state.goal} points today</h2><p class="chips"><span>${icon("flame")}${plural(streak(state.days), "day")} in a row</span><span>${icon("star")}${stars} of ${TRAIL.length * 3} stars</span><span>${icon("sprout")}${plural(state.xp, "point")}</span></p></div>
+      <p class="tabs goals" role="group" aria-label="Daily goal">${[[40, "Light"], [80, "Steady"], [150, "Strong"]].map(([g, t]) => `<button type="button" data-goal="${g}" aria-pressed="${state.goal === g}">${t}<span>${g} a day</span></button>`).join("")}</p></section>
     <section><h2>${icon("words")}Words</h2><ul class="groups">${GROUPS.map(([name, test], i) => { const list = ALL.filter(test); return `<li><strong>${list.length}</strong><b>${name}</b>${i && list.length ? `<span>${list.map(w => w.word).join(", ")}</span>` : ""}</li>`; }).join("")}</ul></section>
     <section><h2>${icon("calendar")}Days you practised</h2><div class="calendar">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<span>${d}</span>`).join("")}${dates.map(d => {
       const xp = state.days[dayKey(d)] || 0;

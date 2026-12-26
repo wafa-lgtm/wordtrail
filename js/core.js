@@ -64,6 +64,23 @@ document.addEventListener("click", e => {
   heard.then(() => b.classList.remove("speaking"));
 });
 
+/* ---------- short messages ---------- */
+const toastBox = document.getElementById("toast");
+let toastTimer;
+function toast(text) {
+  clearTimeout(toastTimer);
+  toastBox.textContent = text;
+  toastTimer = setTimeout(() => { toastBox.textContent = ""; }, 2800);
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-locked]"); if (b) { toast(`Locked. Finish “${b.dataset.locked}” first.`); chime(294); } });
+// Leaving in the middle of a lesson loses its answers, so ask first.
+const leaveBox = document.getElementById("leave");
+function askLeave(hash) {
+  leaveBox.returnValue = "";
+  leaveBox.onclose = () => { if (leaveBox.returnValue === "leave") location.hash = hash; };
+  leaveBox.showModal();
+}
+
 /* ---------- icons that move ---------- */
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 function wiggle(svg) {
@@ -132,10 +149,10 @@ function celebrate(r) {
     <dl class="tally"><div><dt>${icon("sprout")}Points</dt><dd>+${r.xp}</dd></div><div><dt>${icon("flame")}Streak</dt><dd>${plural(days, "day")}</dd></div><div><dt>${icon("practice")}Today</dt><dd>${todayXp()} of ${state.goal}</dd></div></dl>
     ${petNews ? `<p class="news">${petNews} <a href="#/pet">Visit ${stage > wasStage && !wasStage ? "your pet" : name}</a></p>` : ""}
     ${goalNow ? `<p class="news"><b>Daily goal reached.</b> You can stop here and feel good about it.</p>` : left > 0 ? `<p>${left} more points and today's goal is done.</p>` : ""}
-    ${badges.map(([name, how, , ic]) => `<p class="news">${icon(ic)}<b>New badge: ${name}.</b> ${how}.</p>`).join("")}
+    ${badges.length ? `<h2>${badges.length > 1 ? "New badges" : "New badge"}</h2><ul class="won">${badges.map(([name, how, , ic]) => `<li><span class="badge">${icon(ic)}</span><b>${name}</b><span>${how}</span></li>`).join("")}</ul>` : ""}
     ${r.grew?.length ? `<p>These words got stronger: ${r.grew.map(w => `<mark>${w.word}</mark>`).join(" ")}</p>` : ""}
     ${r.missed?.length ? `<p>Worth another look: ${r.missed.map(w => `<b>${w.word}</b>`).join(", ")}.</p>` : ""}
-    <div class="actions">${onward}<button class="btn ${onward ? "quiet" : ""}" id="again">${icon("again")}${r.stars === 0 ? "Try again" : "Play again"}</button><a class="btn quiet" href="#/${r.level ? "" : r.home || "games"}">${icon(r.level ? "trail" : "games")}${r.level ? "Back to the trail" : "Choose something else"}</a></div></section>`;
+    <div class="actions">${onward}<button class="btn ${onward ? "quiet" : ""}" id="again">${icon("again")}${r.stars === 0 ? "Try again" : "Play again"}</button><a class="btn quiet" href="#/${r.level ? "" : r.home || "games"}">${icon(r.level ? "trail" : "games")}${r.level ? "Trail" : "Leave"}</a></div></section>`;
   $("#again").onclick = r.again;
   ($("#next") || $("#again")).focus({ preventScroll: true });
   window.scrollTo(0, 0);

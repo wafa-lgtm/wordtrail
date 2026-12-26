@@ -41,6 +41,7 @@ function lesson({ title, queue, level = null, home: homePage, exam = false, agai
   const advance = () => queue.length ? ask() : finish();
   const frame = inside => {
     app.innerHTML = `<div class="lesson"><div class="lesson-top"><a class="back" href="#/${level ? "" : homePage || "games"}">${icon("close")}Leave</a><progress max="${total}" value="${done}" aria-label="${title}: ${done} of ${total} done"></progress><span class="buddy">${petArt()}</span></div>${inside}</div>`;
+    $(".back").onclick = e => { if (done) { e.preventDefault(); askLeave(e.currentTarget.hash); } };
     window.scrollTo(0, 0);
   };
   const ask = () => {
@@ -79,7 +80,8 @@ function lesson({ title, queue, level = null, home: homePage, exam = false, agai
       $(".buddy").className = `buddy ${right ? "hop" : "nod"}`;
       const go = $("#go");
       go.onclick = advance;
-      go.focus();
+      go.focus({ preventScroll: true });
+      $("button.right")?.scrollIntoView({ block: "nearest" }); // above the answer sheet on a phone
       if (right) chime(659, 880); else chime(294);
       if (v.then) setTimeout(() => { if (go.isConnected) say(v.then); }, 350);
     };
@@ -120,7 +122,7 @@ function settle(b, right) {
 function matchGame(words, level, again, halves = false) {
   words = shuffle(words).slice(0, 5);
   const col = (key, side) => `<div data-side="${side}">${shuffle(words).map(w => `<button type="button" data-word="${w.word}">${w[key]}</button>`).join("")}</div>`;
-  app.innerHTML = `<a class="back" href="#/${level ? "" : "games"}">${icon("close")}Leave</a><h1>${halves ? "Two halves" : "Pairs"}</h1><p>${halves ? "Choose the start of a sentence, then its ending." : "Choose a word, then its meaning."} <span class="time">${icon("clock")}<b id="time">0:00</b></span></p><p class="sr" role="status"></p>
+  app.innerHTML = `<a class="back" href="#/${level ? "" : halves ? "games/c" : "games"}">${icon("close")}Leave</a><h1>${halves ? "Two halves" : "Pairs"}</h1><p>${halves ? "Choose the start of a sentence, then its ending." : "Choose a word, then its meaning."} <span class="time">${icon("clock")}<b id="time">0:00</b></span></p><p class="sr" role="status"></p>
     <div class="match ${halves ? "halves" : ""}">${col("word", "word")}${col("meaning", "meaning")}</div>`;
   const started = Date.now(), seconds = () => Math.max(1, Math.round((Date.now() - started) / 1000));
   let left = words.length, misses = 0, chosen = {};
@@ -143,7 +145,7 @@ function matchGame(words, level, again, halves = false) {
     clearInterval(timer);
     const secs = seconds(), key = halves ? "halves" : "match", best = !state.best[key] || secs < state.best[key];
     if (best) state.best[key] = secs;
-    celebrate({ stars: misses ? (misses < 3 ? 2 : 1) : 3, fact: `Five pairs in ${clock(secs)} with ${plural(misses, "miss", "misses")}${best ? ", your best time" : ""}.`, xp: Math.max(10, 35 - misses * 5), level, again });
+    celebrate({ stars: misses ? (misses < 3 ? 2 : 1) : 3, fact: `Five pairs in ${clock(secs)} with ${plural(misses, "miss", "misses")}${best ? ", your best time" : ""}.`, xp: Math.max(10, 35 - misses * 5), level, home: halves ? "games/c" : "games", again });
   }; });
 }
 
@@ -151,7 +153,7 @@ function matchGame(words, level, again, halves = false) {
 function memoryGame(words, again) {
   words = shuffle(words).slice(0, 6);
   const cards = shuffle(words.flatMap(w => [{ w, face: picture(w.word), name: PICTURES[w.word].alt }, { w, face: `<b>${w.word}</b>`, name: w.word }]));
-  const faceDown = b => { b.innerHTML = ""; b.className = ""; b.setAttribute("aria-label", `Card ${+b.dataset.i + 1}, face down`); };
+  const faceDown = b => { b.innerHTML = icon("paw"); b.className = ""; b.setAttribute("aria-label", `Card ${+b.dataset.i + 1}, face down`); };
   app.innerHTML = `<a class="back" href="#/games">${icon("close")}Leave</a><h1>Memory</h1><p>Turn over two cards. Find each picture and the word that goes with it.</p><p class="sr" role="status"></p>
     <div class="memory">${cards.map((_, i) => `<button type="button" data-i="${i}"></button>`).join("")}</div>`;
   let open = [], tries = 0, left = words.length;
@@ -178,7 +180,7 @@ function memoryGame(words, again) {
 
 /* ---------- quick answers: one minute of choices ---------- */
 function quickGame(words, again) {
-  app.innerHTML = `<a class="back" href="#/games">${icon("close")}Leave</a><h1>Quick answers</h1><p><b id="score">0</b> right. <span id="timer"></span></p><div id="quick"></div>`;
+  app.innerHTML = `<a class="back" href="#/games">${icon("close")}Leave</a><h1>Quick answers</h1><p class="race"><span><b id="score">0</b> right</span><i></i><span id="timer"></span></p><div id="quick"></div>`;
   let score = 0, asked = 0, queue = [], wait;
   const ask = () => {
     if (!queue.length) queue = shuffle(words);

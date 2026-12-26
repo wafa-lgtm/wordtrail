@@ -63,7 +63,7 @@ function garden() {
 }
 
 // night, morning, day, evening
-const SKIES = [["#2B2A56", "#3D3B73", "#4F4B8C", "#37356A", "#F7E9B8", "#232148"], ["#FFE3C2", "#FFC9B5", "#E9A9C4", "#A98BD0", "#FFC857", "#7E66AE"], ["#BFE4F8", "#D5D4F5", "#AFB3EA", "#7F86D3", "#FFD25E", "#5A60B0"], ["#FFCFA8", "#FF9E8A", "#C86F9A", "#75529A", "#FFE08A", "#55397A"]];
+const SKIES = [["#5B57AB", "#6F6ABD", "#827CCB", "#5D58AE", "#FFF6D6", "#403D82"], ["#FFE3C2", "#FFC9B5", "#E9A9C4", "#A98BD0", "#FFC857", "#7E66AE"], ["#BFE4F8", "#D5D4F5", "#AFB3EA", "#7F86D3", "#FFD25E", "#5A60B0"], ["#FFCFA8", "#FF9E8A", "#C86F9A", "#75529A", "#FFE08A", "#55397A"]];
 const skyNow = (hour = new Date().getHours()) => SKIES[hour < 5 || hour >= 20 ? 0 : hour < 11 ? 1 : hour < 17 ? 2 : 3];
 function hero(line) {
   return `<section class="hero" aria-label="${escapeText(petName())}">${scene(0, false, skyNow())}${garden()}
