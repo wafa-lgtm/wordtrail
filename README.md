@@ -8,7 +8,7 @@ An IELTS practice app that takes learners from B2 to C1 vocabulary along a trail
 
 | Words with spaced review | Games |
 |---|---|
-| ![Word list with audio and progress dots](docs/screenshots/words.png) | ![Seven vocabulary games](docs/screenshots/games.png) |
+| ![Word list with audio and progress dots](docs/screenshots/words.png) | ![Ten vocabulary games](docs/screenshots/games.png) |
 
 ## The problem
 
@@ -20,12 +20,16 @@ People preparing for IELTS who are around B2 level and want to reach C1.
 
 ## Features
 
-- **49 words** in five sets, each with a picture, a recorded voice and examples
+- **69 words** in seven sets, each with a picture, a recorded voice, the stressed syllable and examples
+- **Word families:** 86 related forms (rely, reliability, reliably), with a game to practise them
+- **Your own words:** add any word you meet, and it joins the review and the games
 - **Courses** on 16 connectors (although, despite, unless...) and 12 phrases for speaking and essays
-- **72 levels** with stars, ending in checkpoints
-- **Games:** pairs, memory, quick answers, mixed quiz, letters, sentences and dictation
-- **Practice** for listening, reading, writing and speaking
-- **Spaced review**, a streak with a weekly rest day, a daily goal and a progress page
+- **90 levels** with stars, ending in checkpoints
+- **Games:** pairs, memory, quick answers, mixed quiz, letters, spelling, word family, sentences, dictation and speaking
+- **Spelling help** that marks the exact letters you missed. British and American spelling both count
+- **Pronunciation:** a slow voice, record and compare, and a check of whether your browser understands you
+- **Practice** for listening, reading, writing and speaking. Tap a studied word in a text to see its meaning
+- **Spaced review** with questions that get harder as a word gets stronger, a streak with a weekly rest day, a daily goal and a progress page
 - **A pet** that hatches and grows with your points
 - **A guide** to booking the real test on the official websites
 
@@ -44,8 +48,8 @@ HTML, CSS and JavaScript with no framework, a service worker for offline use, an
 | `sw.js` | Saves the app and its voices for offline use |
 | `tools/make-audio.py` | Creates the voice files |
 
-- **Spaced review.** A correct answer brings a word back after 1, 3, 7, 14, then 30 days. A mistake makes it due again today. Answering early does not move a word forward.
-- **Recorded voices.** Browser voices differ from one device to another, so the app uses 376 audio files that sound the same everywhere.
+- **Spaced review.** A correct answer brings a word back after 1, 3, 7, 14, then 30 days. A mistake makes it due again today. New words come back as choices; strong ones must be written from memory. Answering early does not move a word forward.
+- **Recorded voices.** Browser voices differ from one device to another, so the app uses 685 audio files that sound the same everywhere. Only the words you add yourself use the voice of your device.
 - **Safe updates.** The service worker never mixes old and new files after an update.
 
 ## Run it locally
@@ -62,19 +66,20 @@ python3 -m http.server 8000
 node test.js
 ```
 
-This checks the content and the learning rules, and reports anything missing, such as a word without a picture or a voice. Current result: `OK: 49 words, 16 connectors, 12 phrases, 72 levels, 376 sounds`.
+This checks the content and the learning rules, and reports anything missing, such as a word without a picture or a voice. Current result: `OK: 69 words, 16 connectors, 12 phrases, 86 family words, 90 levels, 685 sounds`.
 
 ## Known limitations
 
-- Progress is saved only in the browser you use. Clearing its data deletes it.
-- 49 words is a starting set, not a full IELTS syllabus.
+- Progress is saved only in the browser you use. Clearing its data deletes it, so the Progress page can save a copy to a file and open it on another device.
+- The speech check uses the speech service of your browser, which may send your voice to its maker. Not every browser has one. Recordings for "Record and compare" never leave the device.
+- 69 words is a starting set, not a full IELTS syllabus.
 - The app does not mark writing or speaking the way an examiner would, and does not predict a band score.
 - It is not affiliated with IELTS.
 
 ## Add a set of words
 
 1. Add the set to the end of `js/words.js`. It needs at least 9 words, and no word may be in two sets.
-2. Draw a picture for each new word in `js/pictures.js`.
+2. Add its word family to `FAMILY` in the same file, and draw a picture for each new word in `js/pictures.js`.
 3. Create the voices with `python tools/make-audio.py MODEL_FOLDER`. The top of that file says what it needs.
 4. Run `node test.js`.
 

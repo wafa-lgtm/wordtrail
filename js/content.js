@@ -68,6 +68,95 @@ const LISTENING = [
       { q: "What matters most is a regular ____.", a: ["routine"], why: "This is the last sentence of the talk." },
     ],
   },
+  {
+    title: "Planning a group project", part: "Part 3: two students talk", hint: "Listen for what they agree on in the end, not only the first idea.",
+    lines: [
+      ["A", "So, Tom, have you thought about our project on food waste?"],
+      ["B", "Yes. My first idea was to interview people in supermarkets, but I think customers would be reluctant to stop and talk."],
+      ["A", "That's true. What about the student canteen? We could weigh the food that is thrown away each day."],
+      ["B", "I like that. It would give us real figures, and the manager is quite flexible about visitors."],
+      ["A", "Good. How long should we do it for? One week?"],
+      ["B", "One week isn't adequate, because the menu changes. I'd say two weeks."],
+      ["A", "Fine, two weeks. And we need to divide the work. I'm happy to write the introduction."],
+      ["B", "Then I'll make the charts. But our priority is to ask the manager for permission. Could you email her today?"],
+      ["A", "Actually, I'm meeting her tomorrow morning, so I'll ask her in person."],
+      ["B", "Perfect. And our teacher wants a short plan by Thursday, doesn't she?"],
+      ["A", "She did say Thursday, but she moved it to Friday because of the holiday."],
+    ],
+    questions: [
+      { q: "Why does Tom decide against the supermarket idea?", options: ["People would not want to stop", "The supermarket is too far away", "The manager said no"], a: 0, why: "“Reluctant to stop and talk” means that they would not want to." },
+      { q: "The students will weigh the food thrown away in the student ____.", a: ["canteen"], why: "This is the second idea, and Tom agrees with “I like that”." },
+      { q: "How long will they collect figures?", options: ["One week", "Two weeks", "Three weeks"], a: 1, why: "One week is not adequate because the menu changes, so they choose two." },
+      { q: "Who will make the charts?", options: ["Tom", "The other student", "Both of them"], a: 0, why: "The other student takes the introduction, then Tom says “I'll make the charts”." },
+      { q: "How will they ask for permission?", options: ["By email", "By phone", "In person"], a: 2, why: "Tom suggests an email, but the other student says “I'll ask her in person”." },
+      { q: "They must hand in a short plan by ____.", a: ["friday"], why: "It was Thursday, but the teacher moved it because of the holiday." },
+    ],
+  },
+  {
+    title: "Renting a flat", part: "Part 1: everyday conversation", hint: "Write no more than two words or a number for typed answers.",
+    lines: [
+      ["A", "Hello, Parkside Flats. Marta speaking."],
+      ["B", "Hello. I'm calling about the flat on Green Street. Is it still available?"],
+      ["A", "I'm afraid that one went yesterday. But we have a similar one on Mill Road, on the second floor."],
+      ["B", "How much is the rent?"],
+      ["A", "It's six hundred and fifty pounds a month. That includes water, but not electricity."],
+      ["B", "I see. And is it close to public transport?"],
+      ["A", "The train station is twenty minutes away, but there's a bus stop right outside the door."],
+      ["B", "That's useful. Does it have any furniture?"],
+      ["A", "There's a bed, a wardrobe and a cooker. You would need to buy your own desk."],
+      ["B", "No problem, I already have one. When could I see it?"],
+      ["A", "I could show you on Wednesday at five, or on Thursday at half past ten."],
+      ["B", "I work until six on Wednesday, so Thursday is better."],
+      ["A", "Lovely. And what name is it, please?"],
+      ["B", "It's Fenwick. F, E, N, W, I, C, K."],
+    ],
+    questions: [
+      { q: "The flat that is free is on ____ Road.", a: ["mill"], why: "The flat on Green Street has already gone." },
+      { q: "The rent is £____ a month.", a: ["650", "six hundred and fifty", "£650"], why: "“Six hundred and fifty pounds a month.”" },
+      { q: "What does the rent include?", options: ["Water", "Electricity", "Furniture for a study"], a: 0, why: "“That includes water, but not electricity.”" },
+      { q: "What is missing from the flat?", options: ["A wardrobe", "A desk", "A cooker"], a: 1, why: "The agent lists a bed, a wardrobe and a cooker. The desk is not there." },
+      { q: "When will the caller see the flat?", options: ["Wednesday at 5:00", "Thursday at 10:30", "Thursday at 5:00"], a: 1, why: "“Half past ten” is 10:30. Wednesday is not possible because of work." },
+      { q: "The caller's surname is ____.", a: ["fenwick"], why: "The surname is spelled out: F-E-N-W-I-C-K." },
+    ],
+  },
+  {
+    title: "How habits are made", part: "Part 4: a short academic talk", hint: "The talk uses several words from Set 6.",
+    lines: [
+      ["B", "Good afternoon. Today I want to talk about habits, and why good intentions so often fail."],
+      ["B", "A habit has three parts. First there is a trigger, which is the signal that starts the action. Then comes the action itself, and finally the reward. After enough repetition, we act without thinking."],
+      ["B", "How long does this take? Many people have heard that it takes twenty-one days. The research does not support that. In one well-known study, it took sixty-six days on average, and some people needed much longer."],
+      ["B", "So what works? Do not try to transform your whole life in a week. Choose one small action and join it to something you already do. For example, review five words while your coffee is getting cold."],
+      ["B", "You should also anticipate the days when things go wrong. The same study found that missing a single day made almost no difference. What really stops people, in my view, is giving up after that first mistake."],
+      ["B", "Finally, assess your progress at the end of each month, not every day. Daily changes are too small to see, and that can be discouraging."],
+    ],
+    questions: [
+      { q: "The signal that starts a habit is called a ____.", a: ["trigger"], why: "“A trigger, which is the signal that starts the action.”" },
+      { q: "What does the speaker say about the idea of 21 days?", options: ["It is true for most people", "Research does not support it", "It only works for small habits"], a: 1, why: "“The research does not support that.”" },
+      { q: "In the study, a habit took ____ days on average.", a: ["66", "sixty six"], why: "Twenty-one is the popular idea. Sixty-six is the result of the study." },
+      { q: "What advice does the speaker give?", options: ["Change several habits together", "Join a new habit to an old one", "Start on a Monday"], a: 1, why: "“Join it to something you already do.”" },
+      { q: "What happens if you miss one day?", options: ["You must start again", "It makes almost no difference", "The habit becomes stronger"], a: 1, why: "“Missing a single day made almost no difference.”" },
+      { q: "You should check your progress once a ____.", a: ["month"], why: "“At the end of each month, not every day.”" },
+    ],
+  },
+  {
+    title: "A beach clean-up", part: "Part 2: one person giving information", hint: "Read the questions before you press play.",
+    lines: [
+      ["A", "Thank you all for coming to help with our beach clean-up. My name is Ruth, and I run the volunteer team."],
+      ["A", "First, the plan for the day. We start here at the lighthouse and walk north to the harbour. It's about three kilometres, and we usually collect around forty bags of rubbish."],
+      ["A", "Please put glass in the blue bags and everything else in the white ones. If you find anything sharp or heavy, leave it where it is and tell me."],
+      ["A", "You will see signs near the sand hills. Birds are nesting there, and at this time of year they are very vulnerable, so please stay on the path."],
+      ["A", "Drinking water is scarce on this part of the coast, so fill your bottle here before we go. Lunch is waiting for us at the harbour at one o'clock."],
+      ["A", "If it rains heavily, we won't cancel, but we will finish early, at noon. And please fill in the form before you leave today. It takes two minutes, and it's crucial for our funding."],
+    ],
+    questions: [
+      { q: "The walk starts at the ____.", a: ["lighthouse", "light house"], why: "“We start here at the lighthouse and walk north to the harbour.”" },
+      { q: "How far will the volunteers walk?", options: ["2 kilometres", "3 kilometres", "4 kilometres"], a: 1, why: "It is about three kilometres. Forty is the number of bags." },
+      { q: "What goes in the blue bags?", options: ["Glass", "Plastic", "Everything except glass"], a: 0, why: "“Glass in the blue bags and everything else in the white ones.”" },
+      { q: "Why must people stay on the path near the sand hills?", options: ["The ground is dangerous", "Birds are nesting there", "The land is private"], a: 1, why: "The birds are vulnerable, which means that they are easily harmed." },
+      { q: "What will happen if it rains heavily?", options: ["The event will be cancelled", "They will finish early", "They will wait in the harbour"], a: 1, why: "“We won't cancel, but we will finish early.”" },
+      { q: "The form is important for the group's ____.", a: ["funding"], why: "“It's crucial for our funding.” Crucial means extremely important." },
+    ],
+  },
 ];
 
 const READING = [
@@ -122,6 +211,74 @@ const READING = [
       { q: "What does the last sentence suggest?", options: ["Languages live through everyday use", "Parents should be stricter", "Recordings are the best protection"], a: 0, why: "A language survives when people use it in ordinary life, not in an archive." },
     ],
   },
+  {
+    title: "The library that lends more than books", minutes: 10,
+    text: [
+      "When people stopped visiting their local library in large numbers, many towns were tempted to close it. A few did the opposite. They asked what else people might want to borrow.",
+      "The result is sometimes called a library of things. Members can take home a drill, a tent or a sewing machine for a few days and then return it. The idea is simple. Most households need a drill for only a few minutes a year, so there is little reason for every family to own one.",
+      "Supporters see several advantages. Borrowing costs less than buying, and fewer objects are thrown away. It also provides an incentive to visit the building, where people may discover courses, clubs or a quiet desk. In one town, staff noticed that visitors who came for a ladder often left with a novel.",
+      "The model is not free of problems. Tools break, and somebody has to repair them. Storage is rarely adequate, because libraries were designed for shelves and not for lawnmowers. Some librarians were reluctant at first, and a few still feel that the change takes attention away from reading. Even so, the service has evolved quickly, and the most successful branches have learned to be flexible. They let local people decide what should be on the list.",
+    ],
+    questions: [
+      { q: "Every town with few library visitors closed its library.", options: TFNG, a: 1, why: "Paragraph 1: many towns were tempted, but “a few did the opposite”." },
+      { q: "Most households use a drill for only a short time each year.", options: TFNG, a: 0, why: "Paragraph 2: “only a few minutes a year”." },
+      { q: "The drill is the object that members borrow most often.", options: TFNG, a: 2, why: "The drill is an example. The text does not say what is borrowed most." },
+      { q: "Visitors who came for a ladder often left with a ____.", a: ["novel"], why: "Paragraph 3. In the test, copy the exact word from the text." },
+      { q: "Why is storage a problem?", options: ["The buildings were made for books", "The objects are too valuable", "Members return things late"], a: 0, why: "Paragraph 4: libraries “were designed for shelves and not for lawnmowers”." },
+      { q: "What do the most successful branches do?", options: ["They lend only tools", "They ask local people what to offer", "They charge higher prices"], a: 1, why: "Last sentence: “They let local people decide what should be on the list.”" },
+    ],
+  },
+  {
+    title: "Giving the night back its dark", minutes: 10,
+    text: [
+      "A hundred years ago, almost anyone could see the Milky Way from their own street. Today, most people in Europe and North America cannot see it from home. The reason is not the stars but the lamps.",
+      "Artificial light has accumulated slowly, so few people noticed the change. Yet its effects are wide. Young sea turtles, which move towards the brightest horizon to find the ocean, crawl towards hotels instead. Birds that travel at night fly around lit towers until they are exhausted. In humans, bright light in the evening can delay sleep.",
+      "Compared with most forms of pollution, however, this one is easy to reverse. When a lamp is switched off, the problem ends at once. Towns do not have to choose between darkness and safety either. Lamps can be covered so that they shine only downwards, dimmed after midnight, or fitted with warmer bulbs.",
+      "Several regions have gone further and made the dark itself a priority. They have implemented strict lighting rules and now attract visitors who want to look at the sky. For villages with few other sources of income, the night has become something to sell. Whether cities will follow is less certain. A bright window, even in an empty office, still tells the street that business is good.",
+    ],
+    questions: [
+      { q: "A century ago, the Milky Way was easy to see from most streets.", options: TFNG, a: 0, why: "Paragraph 1: “almost anyone could see the Milky Way from their own street”." },
+      { q: "People noticed the growth of artificial light as soon as it began.", options: TFNG, a: 1, why: "Paragraph 2: it accumulated slowly, “so few people noticed”." },
+      { q: "Street lamps use more electricity than offices do.", options: TFNG, a: 2, why: "The text never compares how much electricity they use." },
+      { q: "Why do young turtles crawl in the wrong direction?", options: ["They are afraid of people", "They move towards the brightest light", "They are looking for food"], a: 1, why: "They follow “the brightest horizon”, which is now a hotel and not the sea." },
+      { q: "Lamps can be covered so that their light goes only ____.", a: ["downwards", "downward", "down"], why: "Paragraph 3: “they shine only downwards”." },
+      { q: "Why do some villages protect their dark sky?", options: ["It brings visitors and money", "It makes the streets safer", "The police asked them to"], a: 0, why: "Paragraph 4: “the night has become something to sell”." },
+    ],
+  },
+  {
+    title: "Repair or replace?", minutes: 10,
+    text: [
+      "Not long ago, every town had someone who could mend a radio or a pair of shoes. Then products became cheaper, and repair became the expensive option. Today a broken kettle usually goes in the bin, even when the fault would take ten minutes to fix.",
+      "Cost is only part of the story. Many devices are now difficult to open. Some are held together with glue, and others need special tools that are not sold to the public. Critics say that this restricts choice and forces people to buy again. Manufacturers reply that glue makes phones thinner and keeps water out, and that untrained repairs can be dangerous.",
+      "In response, a new movement has emerged. At repair cafés, volunteers help visitors to mend their own possessions, free of charge. The first one opened in Amsterdam in 2009, and there are now many more around the world. Not every object leaves in working order, but organisers say that this is not the only goal. People who have seen the inside of a toaster once are less afraid to try again.",
+      "The law is changing too. In some countries, makers must now supply spare parts for several years after a product is sold. Such rules will not transform our habits alone. A repair still takes time, and a new model still looks attractive. But they do alter the question. Instead of asking what to buy next, people can first assess what they already have.",
+    ],
+    questions: [
+      { q: "Repairing a broken kettle always takes several hours.", options: TFNG, a: 1, why: "Paragraph 1 says that the fault may take only ten minutes to fix." },
+      { q: "Some companies say that glue has advantages.", options: TFNG, a: 0, why: "Paragraph 2: it “makes phones thinner and keeps water out”." },
+      { q: "Repair cafés mend more phones than toasters.", options: TFNG, a: 2, why: "Both objects appear in the text, but their numbers are not compared." },
+      { q: "The first repair café opened in the city of ____.", a: ["amsterdam"], why: "Paragraph 3: “in Amsterdam in 2009”." },
+      { q: "According to organisers, what is another goal of repair cafés?", options: ["To sell used objects", "To give people confidence", "To train engineers"], a: 1, why: "People who have looked inside a toaster “are less afraid to try again”." },
+      { q: "What does the writer think of the new laws?", options: ["They will solve the problem alone", "They help, but they are not enough", "They make products too expensive"], a: 1, why: "They “will not transform our habits alone”, but “they do alter the question”." },
+    ],
+  },
+  {
+    title: "The village that owns the wind", minutes: 10,
+    text: [
+      "Wind farms are often built far from the cities that use their electricity. The people who live beside them see the towers every day, but the profits usually go elsewhere. It is not surprising that many projects meet strong opposition.",
+      "Community ownership is one answer. Local residents buy small shares in a project and receive part of the income. In Denmark, much of the early wind industry began in this way, when groups of neighbours paid for turbines together. People who own a share tend to complain less about the view and the noise.",
+      "The model has its critics. Large companies dominate the market, and they can build more cheaply. Skilled volunteers are scarce, and a project that depends on two or three people may collapse when they move away. There is also a risk of disparity, because only families with savings can afford to invest. Some groups alleviate this problem by selling shares at a very low price, or by spending part of the income on the whole village.",
+      "Those who advocate community energy say that money is not the main benefit. Meetings about a turbine bring together people who had never spoken before, and the skills they learn remain useful. A village that has managed one project is more resilient when the next problem arrives. The wind, in other words, may be the least important thing that it produces.",
+    ],
+    questions: [
+      { q: "People who live beside a wind farm usually receive most of the profit.", options: TFNG, a: 1, why: "Paragraph 1: “the profits usually go elsewhere”." },
+      { q: "In Denmark, neighbours bought turbines together.", options: TFNG, a: 0, why: "Paragraph 2: “groups of neighbours paid for turbines together”." },
+      { q: "Danish turbines are taller than turbines in other countries.", options: TFNG, a: 2, why: "The text says nothing about their height." },
+      { q: "People who own a share complain less about the view and the ____.", a: ["noise"], why: "This is the last sentence of paragraph 2." },
+      { q: "Why might a small project fail?", options: ["It depends on very few people", "The wind is not strong enough", "The village is too large"], a: 0, why: "It “may collapse when they move away”." },
+      { q: "What does the last sentence suggest?", options: ["Wind power is not useful", "The benefits for people matter most", "The village should sell its turbine"], a: 1, why: "The meetings, skills and resilience are worth more than the electricity." },
+    ],
+  },
 ];
 
 const WRITING = [
@@ -131,6 +288,8 @@ const WRITING = [
   { id: "t1-academic", task: 1, title: "Academic: describe a table", prompt: "The table shows how students at one university travelled to campus in three different years. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.", use: ["substantial", "prevalent"],
     table: [["Transport", "2005", "2015", "2025"], ["Car", "46%", "35%", "18%"], ["Bus", "28%", "30%", "31%"], ["Bicycle", "9%", "17%", "34%"], ["On foot", "17%", "18%", "17%"]] },
   { id: "t1-letter", task: 1, title: "General Training: write a letter", prompt: "You recently took an evening course, but it was not what you expected. Write a letter to the course director. In your letter, say which course you took, explain what was wrong with it, and suggest what the school should do. Begin your letter: Dear Sir or Madam,", use: ["encounter", "justify"] },
+  { id: "t2-water", task: 2, title: "Fresh water", prompt: "Fresh water is becoming scarce in many parts of the world. What are the causes of this problem, and what can governments and individuals do about it?", use: ["scarce", "vulnerable", "restrict", "crucial"] },
+  { id: "t2-villages", task: 2, title: "Life in the countryside", prompt: "In many countries, young people are leaving villages to live in cities. What problems does this cause, and what are the best ways to solve them?", use: ["neglect", "disparity", "incentive", "viable"] },
 ];
 
 const SPEAKING = [

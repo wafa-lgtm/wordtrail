@@ -47,7 +47,7 @@ function listening(n, level) {
   app.innerHTML = `<a class="back" href="#/${level ? "" : "listening"}">${icon("close")}Leave</a><h1>${ex.title}</h1><p>${ex.part}. ${ex.hint}</p>
     <div class="player"><button class="btn" id="play">${icon("play")}Play recording</button><span id="played" role="status">In the real test you hear it once.</span></div>
     <form id="questions"></form>
-    <section id="after" hidden><h2>What you heard</h2>${ex.lines.map(([, t]) => `<p>${t}</p>`).join("")}</section>`;
+    <section id="after" hidden><h2>What you heard</h2>${ex.lines.map(([, t]) => `<p>${glossed(t)}</p>`).join("")}</section>`;
   const button = $("#play"), note = $("#played");
   let playing = false;
   button.onclick = async () => {
@@ -59,11 +59,23 @@ function listening(n, level) {
   questionForm("listening", n, ex, level);
 }
 
+// Words from the sets, and their families, can be tapped inside a text.
+const GLOSS = new Map(ALL.flatMap(w => [[w.word, [w, w.word]], ...(FAMILY[w.word] || []).map(([form]) => [form, [w, form]])]));
+const GLOSS_TEXT = new RegExp(`\\b(${[...GLOSS.keys()].sort((a, b) => b.length - a.length).join("|")})(?:s|es|d|ed|ing)?\\b`, "gi");
+const glossed = text => text.replace(GLOSS_TEXT, (all, key) => `<button type="button" class="gloss" data-gloss="${key.toLowerCase()}">${all}</button>`);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-gloss]");
+  if (!b) return;
+  const [w, form] = GLOSS.get(b.dataset.gloss);
+  toast(form === w.word ? `${w.word}: ${w.meaning}` : `${form}, from “${w.word}”: ${w.meaning}`, 6000);
+  say(form);
+});
+
 function reading(n, level) {
   const ex = READING[n];
   if (!ex) return chooser("reading", READING, "Reading", "The real test has 40 questions in 60 minutes. Academic has 3 long passages. General Training has shorter, everyday texts. “Not given” means the text does not say, even if you know the answer.");
   app.innerHTML = `<a class="back" href="#/${level ? "" : "reading"}">${icon("close")}Leave</a><h1>${ex.title}</h1><p>Suggested time: ${ex.minutes} minutes. <span id="timer"></span></p>
-    <div class="split"><article class="passage" tabindex="0" aria-label="Passage">${ex.text.map(p => `<p>${p}</p>`).join("")}</article><form id="questions"></form></div>`;
+    <div class="split"><article class="passage" tabindex="0" aria-label="Passage"><p class="fine">Tap a dotted word to see what it means.</p>${ex.text.map(p => `<p>${glossed(p)}</p>`).join("")}</article><form id="questions"></form></div>`;
   countdown($("#timer"), ex.minutes * 60, "Time is up, but you can finish.");
   questionForm("reading", n, ex, level);
 }
@@ -146,13 +158,13 @@ function speaking(n) {
     <section><h2>Part 3: discussion</h2><p>Give your opinion, a reason and an example.</p>${asks(ex.part3, 60)}</section>
     <section><h2>Listen back and check</h2><ul><li>Did I keep talking without long pauses?</li><li>Did I use a few words from my sets?</li><li>Did I mix short and long sentences?</li><li>Could another person understand every word?</li></ul>
       <button class="btn" id="finish">${icon("check")}Mark as done</button></section>`;
-  $$(".rec").forEach(recorder);
+  $$(".rec").forEach(el => recorder(el));
   $("#finish").onclick = () => finishTask(`speaking-${n}`, "speaking", "You practised all three parts of the speaking test.");
 }
 
-function recorder(el) {
+function recorder(el, whenDone) {
   const prep = Number(el.dataset.prep || 0), max = Number(el.dataset.max);
-  const idle = prep ? `${icon("clock")}Start 1 minute of preparation` : `${icon("mic")}Record answer`;
+  const idle = prep ? `${icon("clock")}Start 1 minute of preparation` : `${icon("mic")}${el.dataset.idle || "Record answer"}`;
   el.innerHTML = `<button type="button" class="btn quiet">${idle}</button> <span></span><div></div>`;
   const button = $("button", el), note = $("span", el), out = $("div", el);
   let rec, stopTimer, url, phase = "idle", gone = false;
@@ -175,6 +187,7 @@ function recorder(el) {
       url = URL.createObjectURL(new Blob(parts, { type: rec.mimeType }));
       out.innerHTML = `<audio controls src="${url}"></audio>`;
       reset("Listen back, then try again.");
+      whenDone?.($("audio", out));
     };
     rec.start();
     phase = "recording"; button.innerHTML = `${icon("stop")}Stop recording`;

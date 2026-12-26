@@ -8,11 +8,12 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 
 /* ---------- saved progress (stays in this browser) ---------- */
 const KEY = "stack-up"; // the app's first name, kept so that progress saved then is not lost
-const state = { xp: 0, goal: 80, sounds: true, days: {}, words: {}, stars: {}, badges: {}, done: {}, best: {}, drafts: {}, pet: { kind: "fox", colour: 0, name: "", wear: "" } };
+const state = { xp: 0, goal: 80, sounds: true, days: {}, words: {}, links: {}, mine: [], stars: {}, badges: {}, done: {}, best: {}, drafts: {}, pet: { kind: "fox", colour: 0, name: "", wear: "" } };
 try { Object.assign(state, JSON.parse(localStorage.getItem(KEY))); } catch { /* unreadable save: start fresh */ }
 for (const [w, v] of Object.entries(state.words)) if (typeof v === "number") { // first version saved a plain number
   if (v) state.words[w] = { step: Math.min(v, 2), due: dayKey(new Date()) }; else delete state.words[w];
 }
+state.mine = state.mine.filter(w => !ALL.some(x => x.word === w.word)); // a later set may teach a word the learner had added
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch { return false; } };
 const todayXp = () => state.days[dayKey(new Date())] || 0;
 function earn(xp) {
@@ -21,11 +22,14 @@ function earn(xp) {
   save();
 }
 const STEPS = ["To learn", "Just met", "Growing", "Strong", "Very strong", "Mastered"];
-const step = w => state.words[w.word]?.step || 0;
-const dueWords = () => ALL.filter(w => state.words[w.word]?.due <= dayKey(new Date()));
-function mark(w, right) { // returns true when the word moved up
+const box = x => x.job ? state.links : state.words; // connectors and phrases have a job
+const memory = x => Object.hasOwn(box(x), x.word) ? box(x)[x.word] : undefined;
+const step = x => memory(x)?.step || 0;
+const everything = () => [...ALL, ...state.mine, ...LINKS];
+const dueNow = () => everything().filter(x => memory(x)?.due <= dayKey(new Date()));
+function mark(w, right) { // returns true when it moved up
   const before = step(w);
-  state.words[w.word] = nextStep(state.words[w.word], right);
+  box(w)[w.word] = nextStep(memory(w), right);
   save();
   return step(w) > before;
 }
@@ -33,33 +37,49 @@ function mark(w, right) { // returns true when the word moved up
 /* ---------- voice: recorded files, the same on every device ---------- */
 const player = new Audio();
 let run = 0, endClip = () => {};
-function stopVoice() { run++; player.pause(); endClip(false); }
-const playClip = src => new Promise(done => {
+function stopVoice() { run++; player.pause(); window.speechSynthesis?.cancel(); endClip(false); }
+const playClip = (src, rate) => new Promise(done => {
   endClip = done;
   player.onended = () => { document.getElementById("notice").hidden = true; done(true); };
-  player.onerror = () => { const box = document.getElementById("notice"); box.textContent = "This sound could not be loaded. Keep the audio folder next to index.html."; box.hidden = false; done(false); };
+  player.onerror = () => done(null); // the file is missing, or there is no internet yet
   player.src = src;
-  player.play().catch(() => done(false)); // blocked until the first tap on the page
+  player.playbackRate = rate;
+  player.play().catch(e => done(e.name === "NotSupportedError" ? null : false)); // false: blocked until the first tap on the page
+});
+// Words the learner added have no recording, so the voice of the phone or computer says them. It also steps in when a file cannot load.
+const RECORDED = new Set(allAudio().map(c => c.text));
+let utterance; // kept here because some browsers drop a voice that nothing points to
+const deviceVoice = (text, rate) => new Promise(done => {
+  endClip = done;
+  if (!window.speechSynthesis) return done(null);
+  utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-GB"; utterance.rate = rate * 0.9;
+  utterance.voice = speechSynthesis.getVoices().find(v => v.lang.replace("_", "-") === "en-GB") || null;
+  utterance.onend = () => done(true); utterance.onerror = e => done(/canceled|interrupted|not-allowed/.test(e.error) ? false : null);
+  speechSynthesis.speak(utterance);
 });
 // Plays [speaker, text] lines in order. Resolves true if it reached the end.
-async function speakLines(lines) {
+async function speakLines(lines, rate = 1) {
   stopVoice();
   const mine = run;
   for (const [who, text] of lines) {
-    const ok = await playClip(audioFile(who, text));
+    let ok = RECORDED.has(text) ? await playClip(audioFile(who, text), rate) : null;
+    if (ok === null && mine === run) ok = await deviceVoice(text, rate);
+    if (ok === null) { const box = document.getElementById("notice"); box.textContent = "This sound could not be loaded. Check your internet connection, then try again."; box.hidden = false; }
     if (!ok || mine !== run) return false;
     if (lines.length > 1) await new Promise(r => setTimeout(r, 350));
     if (mine !== run) return false;
   }
   return true;
 }
-const say = text => speakLines([["A", text]]);
+const SLOW = 0.68, say = (text, rate) => speakLines([["A", text]], rate);
 const ICON = `<svg class="voice" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.5 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const sayBtn = (text, label, aria = label) => `<button type="button" class="say" data-say="${text}" aria-label="${aria}">${ICON}<span>${label}</span></button>`;
+const slowBtn = text => `<button type="button" class="say" data-say="${text}" data-slow aria-label="Hear it slowly">${icon("snail")}<span>Slow</span></button>`;
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-say]");
   if (!b) return;
-  const heard = say(b.dataset.say); // stops the sound before it, which also clears that button
+  const heard = say(b.dataset.say, "slow" in b.dataset ? SLOW : 1); // stops the sound before it, which also clears that button
   b.classList.add("speaking");
   heard.then(() => b.classList.remove("speaking"));
 });
@@ -67,10 +87,10 @@ document.addEventListener("click", e => {
 /* ---------- short messages ---------- */
 const toastBox = document.getElementById("toast");
 let toastTimer;
-function toast(text) {
+function toast(text, ms = 2800) {
   clearTimeout(toastTimer);
   toastBox.textContent = text;
-  toastTimer = setTimeout(() => { toastBox.textContent = ""; }, 2800);
+  toastTimer = setTimeout(() => { toastBox.textContent = ""; }, ms);
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-locked]"); if (b) { toast(`Locked. Finish “${b.dataset.locked}” first.`); chime(294); } });
 // Leaving in the middle of a lesson loses its answers, so ask first.

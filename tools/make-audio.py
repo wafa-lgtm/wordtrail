@@ -17,6 +17,24 @@ VOICES = {"A": "bf_emma", "B": "bm_george"}
 SOUNDS = [("eɪ", "A"), ("aɪ", "I"), ("aʊ", "W"), ("ɔɪ", "Y"), ("əʊ", "Q"), ("dʒ", "ʤ"), ("tʃ", "ʧ"), ("eə", "ɛː"), ("iə", "ɪə"), ("e", "ɛ"), ("r", "ɹ"), ("ɐ", "ə"), ("ᵻ", "ɪ")]
 
 
+# What the automatic dictionary (espeak) gets wrong for British English: the long "a", wrong stress, and words that
+# are said in two ways ("people use", "the use of"). Checked by reading every word it produced; check new ones the same way.
+MENDED = [
+    (r"ˈaft", "ˈɑːft"), (r"ˌaftən", "ˌɑːftən"), (r"ˈansə\b", "ˈɑːnsə"), (r"\bˈask", "ˈɑːsk"), (r"([kɡ][lɹ])ˈas(?!ɪk|t)", r"\1ˈɑːs"), (r"\b([lfp])ˈast(?!ɪ[^d])", r"\1ˈɑːst"),
+    (r"pˈaspɔːt", "pˈɑːspɔːt"), (r"pˈaθ", "pˈɑːθ"), (r"plˈant", "plˈɑːnt"), (r"stˈaf", "stˈɑːf"), (r"ɡzˈamp", "ɡzˈɑːmp"), (r"dvˈant", "dvˈɑːnt"), (r"dɪmˈand", "dɪmˈɑːnd"),
+    (r"ɛnhˈans", "ɪnhˈɑːns"), (r"kˈɒntɹast", "kˈɒntɹɑːst"), (r"təɡɹˌaf\b", "təɡɹˌɑːf"), (r"wˈeəɹaz", "weəɹˈaz"), (r"ɹɪsˈɪliən", "ɹɪzˈɪliən"), (r"antˈɪsɪpˈeɪʃ", "antˌɪsɪpˈeɪʃ"),
+    (r"pəsˈuːt", "pəsjˈuːt"), (r"ɪvəlˈuːʃən", "ˌiːvəlˈuːʃən"), (r"dʒˈʌstɪfˌaɪəbəl", "dʒˌʌstɪfˈaɪəbəl"), (r"jˈuːzd tə", "jˈuːst tə"), (r"(pˈiːpəl|plˈiːz) jˈuːs\b", r"\1 jˈuːz"),
+    (r"(mˈəʊst pˈiːpəl) ɹˈiːd njˈuːzpeɪpəz", r"\1 ɹˈɛd njˈuːzpeɪpəz"), (r"(ˈɪvɪti) dˈiːkɹiːsɪz", r"\1 dɪkɹˈiːsɪz"),
+]
+
+
+def from_text(text):
+    phonemes = kokoro.tokenizer.phonemize(text, "en-gb")
+    for wrong, right in MENDED:
+        phonemes = re.sub(wrong, right, phonemes)
+    return sounds(phonemes)
+
+
 def sounds(ipa):
     for a, b in SOUNDS:
         ipa = ipa.replace(a, b)
@@ -35,9 +53,12 @@ def word_sounds(ipa):
 LEAD_IN = "nˈW lˈɪsən tə ðə wˈɜːd. "  # "Now listen to the word."
 
 
-def speak_short(phonemes, voice):
+BRISK = {"breadth", "rely"}  # not clear when said slowly
+
+
+def speak_short(phonemes, voice, first=0.85):
     """The voice adds a false sound in front of a lone word, so say it after a sentence and cut at the pause."""
-    for speed in (0.85, 0.8, 0.9, 0.75, 0.95, 0.7):  # some words only get a clear pause at another speed
+    for speed in (first, 0.8, 0.9, 0.75, 0.95, 0.7):  # some words only get a clear pause at another speed
         audio, rate = kokoro.create(LEAD_IN + phonemes, voice=voice, speed=speed, is_phonemes=True, trim=False)
         n = rate // 100
         level = np.array([np.sqrt((audio[i:i + n] ** 2).mean()) for i in range(0, len(audio) - n, n)])
@@ -54,9 +75,9 @@ for clip in clips:
     if out.exists():
         continue
     # Single words use the dictionary sounds from words.js, so nothing is left to guess.
-    phonemes = word_sounds(clip["ipa"]) if "ipa" in clip else sounds(kokoro.tokenizer.phonemize(clip["text"], "en-gb"))
+    phonemes = word_sounds(clip["ipa"]) if "ipa" in clip else from_text(clip["text"])
     if "ipa" in clip or "short" in clip:
-        audio, rate = speak_short(phonemes.rstrip(".") + ".", VOICES[clip["who"]])
+        audio, rate = speak_short(phonemes.rstrip(".") + ".", VOICES[clip["who"]], 0.95 if clip["text"] in BRISK else 0.85)
     else:
         audio, rate = kokoro.create(phonemes, voice=VOICES[clip["who"]], speed=0.92, is_phonemes=True)
     audio = np.concatenate([np.zeros(int(rate * 0.1)), audio / abs(audio).max() * 0.85, np.zeros(int(rate * 0.2))]).astype("float32")

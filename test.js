@@ -1,7 +1,7 @@
 // Run with: node test.js
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const src = ["icons", "words", "connectors", "pictures", "content", "logic"].map(f => fs.readFileSync(`${__dirname}/js/${f}.js`, "utf8")).join("\n");
-const t = vm.runInNewContext(src + "\n;({ICONS,LOOK,petStage,GROW,WEAR,SETS,CONNECTORS,JOBS,NEXT,FIXES,REWRITES,HALVES,linkGap,linkOptions,linkLesson,linkTest,talkLesson,talkTest,PHRASES,LINKS,courseOf,gapItems,PLACE_LIST,PICTURES,LISTENING,READING,WRITING,TRAIL,BADGES,norm,isRight,wordCount,clock,streak,nextStep,starsFor,isOpen,question,meeting,inText,picture,allAudio,audioFile})");
+const t = vm.runInNewContext(src + "\n;({ICONS,LOOK,petStage,GROW,WEAR,SETS,CONNECTORS,JOBS,NEXT,FIXES,REWRITES,HALVES,linkGap,linkOptions,linkLesson,linkTest,talkLesson,talkTest,PHRASES,LINKS,courseOf,gapItems,PLACE_LIST,PICTURES,LISTENING,READING,WRITING,TRAIL,BADGES,FAMILY,beats,lineUp,matches,reviewKinds,reviewLink,ownWord,readCopy,norm,isRight,wordCount,clock,streak,nextStep,starsFor,isOpen,question,meeting,inText,picture,allAudio,audioFile})");
 const words = t.SETS.flatMap(s => s.words);
 
 // Content
@@ -26,6 +26,17 @@ for (const ex of [...t.LISTENING, ...t.READING]) for (const q of ex.questions) {
   if (q.options) assert(q.options[q.a], q.q); else assert(q.a.every(a => t.isRight(q, a)), q.q);
 }
 for (const x of t.WRITING) for (const u of x.use) assert(words.some(w => w.word === u), u);
+
+// Word families: every form is in its own sentence, and no form appears twice
+const forms = Object.entries(t.FAMILY).flatMap(([word, list]) => list.map(f => [word, ...f]));
+assert.equal(new Set([...words.map(w => w.word), ...forms.map(f => f[1])]).size, words.length + forms.length, "a form appears twice");
+for (const [word, form, pos, text] of forms) {
+  assert(words.some(w => w.word === word), `${word}: a family without its word`);
+  assert(/^(noun|verb|adjective|adverb)/.test(pos), form);
+  assert(text.toLowerCase().split(/[^a-z]+/).includes(form), `${form} must be in: ${text}`);
+}
+for (const w of words) { const b = t.beats(w.ipa); assert(b.length < 2 || b.filter(Boolean).length === 1, `${w.word}: one strong beat, got ${b}`); }
+assert.deepEqual(["exacerbate", "reliable", "viable", "ambiguous", "tackle"].map(x => t.beats(words.find(w => w.word === x).ipa).map(Number).join("")), ["0100", "0100", "100", "0100", "10"]);
 
 // Connectors
 for (const c of t.CONNECTORS) {
@@ -86,6 +97,27 @@ assert.equal(t.clock(65), "1:05");
 assert.deepEqual([1, 0.9, 0.7, 0.2].map(r => t.starsFor(r)), [3, 3, 2, 1]);
 assert.equal(t.starsFor(0.6, 0.7), 0);
 
+// Spelling: American forms count, and the letters that differ are found
+assert(t.matches("Emphasize", "emphasise") && t.isRight({ a: ["vapour"] }, "vapor") && !t.matches("exasperbate", "exacerbate"));
+assert.equal(t.lineUp([..."exasperbate"], [..."exacerbate"])[1].map(Number).join(""), "1110111111");
+assert.equal(t.lineUp([], ["a"])[1][0], false);
+
+// Review: every kind of question works for every strength
+for (const s of [0, 1, 2, 3, 4, 5]) for (const w of words) for (const kind of t.reviewKinds(s)) { const q = t.question(kind, w, words); assert(q.kind !== "family" || q.form, w.word); }
+
+// Words the learner adds
+const own = t.ownWord(" Thorough ", "complete <b>", "A thorough check.", ["assess"]);
+assert.deepEqual({ ...own }, { word: "thorough", meaning: "complete b", example: "A thorough check.", mine: true });
+for (const bad of [["", "x", "x"], ["assess", "x", "assess"], ["thorough", "", "thorough"], ["thorough", "x", "no"], ["a<b", "x", ""], ["1", "x", "1"]]) assert.equal(typeof t.ownWord(...bad, ["assess"]), "string", bad);
+for (const kind of ["picture", "use", "like", "family", "letters", "gap"]) assert(!["picture", "use", "like", "family", "letters"].includes(t.question(kind, own, words).kind), kind);
+
+// A saved copy: comes back the same, and nothing dangerous gets in
+const copy = { xp: 620, goal: 80, sounds: true, mine: [{ ...own }], days: { "2026-12-26": 60 }, words: { assess: { step: 2, due: "2026-12-29" }, thorough: { step: 1, due: "2026-12-27" } }, links: { Although: { step: 1, due: "2026-12-27" } }, stars: { "0.0": 3 }, badges: { "First step": "2026-12-26" }, done: { "writing-0": true, "reading-3": 5 }, best: { quick: 9 }, drafts: { "t2-ai": "Hello" }, pet: { kind: "owl", colour: 2, name: "Milo", wear: "scarf" } };
+assert.deepEqual(JSON.parse(JSON.stringify(t.readCopy(JSON.stringify(copy)))), copy);
+for (const bad of ["", "[]", "null", "{}", '{"xp":"<img>","stars":{},"words":{}}']) assert.equal(t.readCopy(bad), null, bad);
+const nasty = t.readCopy(JSON.stringify({ xp: 1, stars: { "0.0": "<img>", hack: 3 }, words: { assess: { step: "<img>", due: "<img>" } }, best: { memory: "<img src=x>" }, pet: { colour: "<", wear: "<", kind: "<" }, mine: [{ word: "<img>", meaning: "<i>", example: "img" }, 7, null], done: { "<": 1 }, goal: "<" }));
+assert(!JSON.stringify(nasty).includes("<"), JSON.stringify(nasty));
+
 // Streak: today can wait, one miss a week is allowed, two are not
 const d = new Date(2026, 2, 10), on = (...days) => Object.fromEntries(days.map(n => [`2026-03-${String(n).padStart(2, "0")}`, 5]));
 assert.equal(t.streak({}, d), 0);
@@ -108,4 +140,4 @@ assert.deepEqual({ ...t.nextStep({ step: 4, due: "2026-04-01" }, false, d) }, { 
 assert(t.isOpen({}, 0) && t.isOpen({}, 9) && !t.isOpen({}, 1) && t.isOpen({ "0.0": 1 }, 1) && !t.isOpen({ "0.0": 0 }, 1));
 assert.equal(t.meeting(words.slice(0, 5), words).length, 15);
 for (const [name, , test] of t.BADGES) assert.equal(!!test({ stars: {}, words: {}, best: {}, done: {} }, 0), false, name);
-console.log(`OK: ${words.length} words, ${t.CONNECTORS.length} connectors, ${t.PHRASES.length} phrases, ${t.TRAIL.length} levels, ${files.size} sounds`);
+console.log(`OK: ${words.length} words, ${t.CONNECTORS.length} connectors, ${t.PHRASES.length} phrases, ${forms.length} family words, ${t.TRAIL.length} levels, ${files.size} sounds`);

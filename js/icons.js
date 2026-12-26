@@ -23,6 +23,7 @@ const ICONS = {
   lock: "M6 11h12v9H6z|M8 11V8a4 4 0 0 1 8 0v3", paw: "M12 12c-3 0-5 3-5 5s2 3 5 3 5-1 5-3-2-5-5-5zM5 11h.01M9.500 6h.01M14.500 6h.01M19 11h.01", brush: "M20 4L10 14M9 13c-3 0-4 2-4 4s-1 3-2 3c5 1 9 0 9-4z",
   calendar: "M4 6h16v14H4zM4 11h16M8 3v5M16 3v5", medal: "M12 9a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM8 10L5 3h4l3 6 3-6h4l-3 7", star: "M12 3l2.800 5.700 6.200.9-4.500 4.400 1 6.200L12 17.300 6.500 20.200l1-6.200L3 9.600l6.200-.9z",
   eye: "M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z|M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6z", brain: "M12 5a3 3 0 0 0-6 1 3.500 3.500 0 0 0-1 6 3.500 3.500 0 0 0 3 6 2.500 2.500 0 0 0 4 1zM12 5a3 3 0 0 1 6 1 3.500 3.500 0 0 1 1 6 3.500 3.500 0 0 1-3 6 2.500 2.500 0 0 1-4 1z",
+  snail: "M2 19h15c2.500 0 4-1.500 4-4V9M21 9l1-4M21 9l-3-3|M9 5.500a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13zM9 12h.01M9 9a3 3 0 1 0 3 3", heart: "M12 20C5 15 3 11 4.500 7.500C6 4.500 10 4.500 12 8c2-3.500 6-3.500 7.500-.5C21 11 19 15 12 20z", down: "M12 4v11M7 10l5 5 5-5M5 20h14", up: "M12 16V5M7 10l5-5 5 5M5 20h14", plus: "M12 5v14M5 12h14",
   find: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16 16l5 5",
   talk: "M4 5h16v11h-9l-5 4v-4H4z|M8 10.500h.01|M12 10.500h.01|M16 10.500h.01",
   phone: "M7 3h10v18H7zM11 18h2",
@@ -34,5 +35,5 @@ const LOOK = {
   meet: ["sprout", "green"], match: ["pairs", "coral"], listening: ["headphones", "sky"], letters: ["letters", "honey"], order: ["order", "lilac"], reading: ["book", "sky"], choice: ["compass", "green"], exam: ["flag", "honey"],
   links: ["link", "green"], gaps: ["gap", "coral"], fix: ["search", "lilac"], halves: ["pairs", "sky"], rewrite: ["swap", "honey"], linkTest: ["flag", "honey"],
   talk: ["talk", "coral"], missing: ["gap", "honey"], situation: ["compass", "lilac"], talkBuild: ["blocks", "green"], talkListen: ["ear", "sky"], talkTest: ["flag", "honey"],
-  memory: ["cards", "sky"], quick: ["bolt", "honey"], quiz: ["quiz", "green"], dictation: ["ear", "coral"], build: ["blocks", "coral"], writing: ["pencil", "honey"], speaking: ["mic", "coral"],
+  memory: ["cards", "sky"], quick: ["bolt", "honey"], quiz: ["quiz", "green"], dictation: ["ear", "coral"], build: ["blocks", "coral"], spell: ["pencil", "honey"], family: ["sprout", "green"], say: ["mic", "coral"], writing: ["pencil", "honey"], speaking: ["mic", "coral"],
 };

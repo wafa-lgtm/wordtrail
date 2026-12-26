@@ -53,13 +53,13 @@ function petArt(pet = state.pet, stage = petStage(state.xp), mood = "calm") {
 // One flower for every word met. It opens as the word moves from "just met" to "mastered".
 const PETALS = [RED, SUN, "#fff", "#C5B3DA", ORANGE];
 function garden() {
-  const met = ALL.map((w, i) => [w, i]).filter(([w]) => state.words[w.word]);
+  const met = everything().map((w, i) => [w, i]).filter(([w]) => memory(w)).sort(([a], [b]) => step(b) - step(a)).slice(0, innerWidth < 700 ? 18 : 40); // the strongest, as many as fit
   const plant = ([w, i]) => {
     const s = step(w), top = 60 - [10, 16, 26, 36, 44, 50][s] - (i % 3) * 2, r = [0, 0, 0, 3, 5, 6.500][s];
     const leaf = y => `<path d="M10 ${y}q-8 0 -8 -7q8 0 8 7zM10 ${y}q8 0 8 -7q-8 0 -8 7z" fill="#7FD0B0"/>`;
     return `<i><svg viewBox="0 0 20 60"><path d="M10 60V${top}" stroke="#3F8F75" stroke-width="2"/>${leaf(s < 2 ? top + 3 : 50)}${s >= 2 ? leaf(40) : ""}${r ? [0, 72, 144, 216, 288].map(a => `<circle cx="10" cy="${top - r * 0.8}" r="${r * 0.62}" fill="${PETALS[i % 5]}" transform="rotate(${a} 10 ${top})"/>`).join("") + `<circle cx="10" cy="${top}" r="${r * 0.5}" fill="${i % 5 === 1 ? "#B9793F" : "#E2A33D"}"/>` : s === 2 ? `<circle cx="10" cy="${top}" r="2.500" fill="${PETALS[i % 5]}"/>` : ""}</svg></i>`;
   };
-  return `<div class="garden" role="img" aria-label="Your garden: ${plural(met.length, "word")} growing">${met.map(plant).join("")}</div>`;
+  return `<div class="garden" role="img" aria-label="Your garden: ${plural(met.length, "plant")} growing">${met.map(plant).join("")}</div>`;
 }
 
 // night, morning, day, evening
@@ -76,7 +76,7 @@ function growth() {
 // Tapping the pet brings up a word to remember, weakest first.
 function wakePet() {
   $("#pet").onclick = () => {
-    const pet = $("#pet"), met = ALL.filter(w => state.words[w.word]).sort((a, b) => step(a) - step(b)).slice(0, 8), w = pick(met.length ? met : ALL);
+    const pet = $("#pet"), met = [...ALL, ...state.mine].filter(memory).sort((a, b) => step(a) - step(b)).slice(0, 8), w = pick(met.length ? met : ALL);
     pet.innerHTML = petArt(undefined, undefined, "happy");
     pet.classList.remove("hop"); void pet.offsetWidth; pet.classList.add("hop");
     $(".bubble").innerHTML = petStage(state.xp) ? `<b>${w.word}</b>: ${w.meaning}` : "Something moved inside. Finish a level to help it hatch.";

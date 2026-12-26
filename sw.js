@@ -1,6 +1,6 @@
 // Keeps the whole app on the device, so it opens and speaks without internet.
 importScripts("js/words.js", "js/connectors.js", "js/content.js", "js/logic.js"); // for allAudio(), the list of voice files
-const APP = "wordtrail-app", VOICES = "wordtrail-voices";
+const APP = "wordtrail-app", VOICES = "wordtrail-voices-2"; // a new number makes every device fetch the voices again, for when recordings were corrected
 const FILES = ["./", "style.css", "manifest.webmanifest", "icons/180.png", "icons/192.png", "icons/512.png",
   ...["icons", "words", "connectors", "pictures", "content", "logic", "core", "pet", "games", "skills", "pages"].map(f => `js/${f}.js`)];
 
@@ -12,7 +12,8 @@ self.addEventListener("message", e => e.waitUntil((async () => {
   const cache = await caches.open(VOICES), have = new Set((await cache.keys()).map(r => r.url));
   const want = allAudio().map(c => new URL(audioFile(c.who, c.text), registration.scope).href), need = want.filter(u => !have.has(u));
   await Promise.all([...have].filter(u => !want.includes(u)).map(u => cache.delete(u)));
-  await Promise.all([0, 1, 2, 3].map(async () => { for (let u; (u = need.pop());) await cache.add(u).catch(() => {}); })); // a missed one is fetched next time
+  await Promise.all([0, 1, 2, 3].map(async () => { for (let u; (u = need.pop());) await cache.add(new Request(u, { cache: "no-cache" })).catch(() => {}); })); // a missed one is fetched next time
+  if ((await cache.keys()).length === want.length) for (const name of await caches.keys()) if (/^wordtrail-voices/.test(name) && name !== VOICES) await caches.delete(name); // only this app's: other sites share the address
 })()));
 
 // Phones ask for sound in pieces, and iPhones refuse a whole file in reply.
@@ -29,7 +30,7 @@ self.addEventListener("fetch", e => {
   if (url.pathname.endsWith(".mp3")) {
     const range = request.headers.get("range");
     e.respondWith((async () => {
-      const saved = await caches.match(url.href) || await keep(VOICES, url.href, await fetch(url.href));
+      const saved = await (await caches.open(VOICES)).match(url.href) || await fetch(url.href, { cache: "no-cache" }).then(r => keep(VOICES, url.href, r)).catch(() => caches.match(url.href)); // offline: an older recording is better than none
       return range && saved.ok ? piece(saved, range) : saved;
     })());
   } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {

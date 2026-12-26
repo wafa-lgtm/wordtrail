@@ -1,37 +1,57 @@
 const marked = w => w.example.replace(inText(w), "<mark>$&</mark>");
-const card = w => `<article class="card"><h3>${w.word}</h3>
-  <p class="sound">${w.pos} <span lang="en-fonipa">/${w.ipa}/</span></p>
-  ${picture(w.word)}
+// One dot for each part of the word, and a big one for the part to say strongly.
+function beatDots(ipa) {
+  const parts = beats(ipa), strong = parts.indexOf(true) + 1;
+  return parts.length < 2 ? "" : `<span class="beat" role="img" aria-label="${parts.length} parts, say part ${strong} strongly" title="Say the big one strongly">${parts.map(p => `<i class="${p ? "on" : ""}"></i>`).join("")}</span>`;
+}
+const wordLink = w => `#/word/${encodeURIComponent(w.word)}`;
+const card = (w, full) => `<article class="card"><h3>${w.word}</h3>
+  <p class="sound">${w.mine ? "Your own word" : `${w.pos} <span lang="en-fonipa">/${w.ipa}/</span>${beatDots(w.ipa)}`}</p>
+  ${w.mine ? "" : picture(w.word)}
   <p class="meaning">${w.meaning}</p><p class="example">${marked(w)}</p>
-  <div class="says">${sayBtn(w.word, "Word", `Hear the word ${w.word}`)}${sayBtn(w.example, "Example", `Hear the example for ${w.word}`)}</div>
-  ${w.combos ? `<p class="combo">Often used as</p><div class="says">${w.combos.map(c => sayBtn(c, c)).join("")}</div>` : ""}</article>`;
+  <div class="says">${sayBtn(w.word, "Word", `Hear the word ${w.word}`)}${slowBtn(w.word)}${sayBtn(w.example, "Example", `Hear the example for ${w.word}`)}</div>
+  ${w.combos ? `<p class="combo">Often used as</p><div class="says">${w.combos.map(c => sayBtn(c, c)).join("")}</div>` : ""}
+  ${full && FAMILY[w.word] ? `<p class="combo">Word family</p><div class="says">${FAMILY[w.word].map(([form, pos]) => sayBtn(form, `${form} <small>${pos.split(" ")[0]}</small>`, `Hear ${form}, ${pos}`)).join("")}</div>` : ""}</article>`;
 
 /* ---------- lessons: one question at a time ----------
    Missed questions come back before the end, except in an exam. */
+const replay = text => `<div class="replay">${sayBtn(text, "Play again")}${slowBtn(text)}</div>`;
+const lettersIn = word => word.replace(/[^\p{L}]/gu, "").length;
 const ASK = {
+  recall: w => ["Write the word", `<p class="big">${w.meaning}</p><p>It starts with <b>${w.word[0]}</b> and has ${lettersIn(w.word)} letters.</p>`],
+  family: (w, [form, pos, text]) => ["Write the right form of the word", `<p class="big">${text.replace(inText({ word: form }), BLANK)}</p><p>Use the ${pos} that comes from <b>${w.word}</b>.</p>`],
   picture: w => ["Which word fits the picture?", picture(w.word)],
   meaning: w => ["Which word has this meaning?", `<p class="big">${w.meaning}</p>`],
   gap: w => ["Complete the sentence", `<p class="big">${w.example.replace(inText(w), BLANK)}</p><p>Meaning: ${w.meaning}</p>`],
   use: w => ["Complete the sentence", `<p class="big">${w.use.replace(inText(w), BLANK)}</p><p>Meaning: ${w.meaning}</p>`],
   like: w => ["Which word is closest in meaning?", `<p class="big">${w.like}</p>`],
-  sound: w => ["Listen. What does this word mean?", sayBtn(w.word, "Play again")],
-  hear: w => ["Listen and spell the word", `${sayBtn(w.word, "Play again")}<p>Meaning: ${w.meaning}</p>`],
+  sound: w => ["Listen. What does this word mean?", replay(w.word)],
+  hear: w => ["Listen and spell the word", `${replay(w.word)}<p>Meaning: ${w.meaning}</p>`],
   letters: w => ["Build the word", `<p class="big">${w.meaning}</p>${sayBtn(w.word, "Hear a hint", "Hear the word")}`],
   order: w => ["Put the sentence in order", sayBtn(w.example, "Hear a hint", "Hear the sentence")],
-  dictation: w => ["Listen and write the whole sentence", sayBtn(w.example, "Play again")],
+  dictation: w => ["Listen and write the whole sentence", replay(w.example)],
 };
 const SENTENCE = ["order", "dictation"];
 /* What one question shows and accepts. `first` is said when it appears, `then` after the answer, `exact` compares punctuation too. */
 function view(q) {
   if (q.link) return LINK_ASK[q.kind](q);
-  const { w, kind } = q, [prompt, body] = ASK[kind](w), whole = SENTENCE.includes(kind), sentence = kind === "use" ? w.use : w.example;
+  const { w, kind, form } = q, [prompt, body] = ASK[kind](w, form), whole = SENTENCE.includes(kind), answer = form ? form[0] : w.word, sentence = form ? form[2] : kind === "use" ? w.use : w.example;
   return {
-    prompt, body, answers: [whole ? w.example : w.word], long: kind === "sound",
+    prompt, body, answers: [whole ? w.example : answer], long: kind === "sound",
     choices: q.options?.map(o => [o.word, kind === "sound" ? o.meaning : o.word]),
     parts: kind === "letters" ? [...w.word] : kind === "order" ? w.example.split(" ") : null, sep: kind === "letters" ? "" : " ",
-    note: whole ? "" : `<p>${sentence.replace(inText(w), "<mark>$&</mark>")}</p>${sayBtn(sentence, "Sentence", "Hear the sentence")}`,
-    first: kind === "sound" || kind === "hear" ? w.word : kind === "dictation" ? w.example : "", then: whole ? "" : w.word,
+    note: whole ? "" : `<p>${sentence.replace(inText({ word: answer }), "<mark>$&</mark>")}</p>${sayBtn(sentence, "Sentence", "Hear the sentence")}`,
+    first: kind === "sound" || kind === "hear" ? w.word : kind === "dictation" ? w.example : "", then: whole ? "" : answer,
   };
+}
+/* What was typed next to the right answer, with the letters that differ marked (or the words, in a sentence).
+   A completely different answer is shown as it is, because marking every letter teaches nothing. */
+function correction(given, target) {
+  const whole = target.includes(" "), cut = s => whole ? s.trim().split(/\s+/) : [...s.trim()], a = cut(given.slice(0, 300)), b = cut(target);
+  const [keptA, keptB] = lineUp(...[a, b].map(list => list.map(x => whole ? plain(x) : x.toLowerCase())));
+  const show = (list, kept, tag) => list.map((x, i) => kept[i] ? escapeText(x) : `<${tag}>${escapeText(x)}</${tag}>`).join(whole ? " " : "");
+  const slips = Math.max(keptA.filter(k => !k).length, keptB.filter(k => !k).length);
+  return slips > b.length / 2 ? { slips: Infinity, typed: escapeText(given), answer: target } : { slips, typed: show(a, keptA, "s"), answer: show(b, keptB, "u") };
 }
 
 function lesson({ title, queue, level = null, home: homePage, exam = false, again }) {
@@ -62,17 +82,19 @@ function lesson({ title, queue, level = null, home: homePage, exam = false, agai
       <div class="feedback" role="status"></div></form>`);
     const built = v.parts && tileBoard($(".tiles"), v.parts, v.sep);
     const answer = given => {
-      const right = v.choices ? given === target : v.answers.some(a => norm(a) === norm(given));
-      if (!q.retry) { if (w && mark(w, right)) grew.add(w); if (right) first++; else missed.add(w || link); }
+      const right = v.choices ? given === target : v.answers.some(a => matches(a, given));
+      if (!q.retry) { if (mark(w || link, right)) grew.add(w || link); if (right) first++; else missed.add(w || link); }
       row = right ? row + 1 : 0;
       queue.shift();
-      if (right || exam) done++; else queue.push({ ...(w ? question(kind, w, ALL) : q), retry: true });
+      if (right || exam) done++; else queue.push({ ...(w ? question(kind, w, ALL) : q), form: q.form, retry: true });
+      const fixed = !right && $("input") && given.trim() ? correction(given, target) : null;
       $$(".options button, .tiles button").forEach(b => { b.disabled = true; if (b.value === target) b.className = "right"; else if (b.value && b.value === given) b.className = "wrong"; });
       if ($("input")) $("input").readOnly = true;
       $("form > .actions")?.remove();
       $("progress").value = done;
       $(".feedback").className = `feedback ${right ? "right" : "wrong"}`;
-      $(".feedback").innerHTML = `<p><strong>${icon(right ? "check" : "help")}${right ? (row >= 3 ? `Correct, ${row} in a row` : q.retry ? "Correct this time" : "Correct") : `The answer is: ${target}`}</strong></p>
+      $(".feedback").innerHTML = `<p><strong>${icon(right ? "check" : "help")}${right ? (row >= 3 ? `Correct, ${row} in a row` : q.retry ? "Correct this time" : "Correct") : `The answer is: ${fixed ? fixed.answer : target}`}</strong></p>
+        ${fixed ? `<p>You wrote: <span class="typed">${fixed.typed}</span></p>${fixed.slips < 3 ? "<p><b>Very close.</b> IELTS counts spelling, so look at the marked part.</p>" : ""}` : ""}
         ${right || exam ? "" : "<p>It comes back before the end, so you can get it then.</p>"}
         ${v.note}
         <button type="button" class="btn" id="go">${queue.length ? "Continue" : "Finish"}${icon("next")}</button>`;
@@ -178,6 +200,57 @@ function memoryGame(words, again) {
   }; });
 }
 
+/* ---------- say it: hear a word, record it, compare ---------- */
+const Hearing = window.SpeechRecognition || window.webkitSpeechRecognition; // not in every browser
+function sayPanel(el, w) {
+  el.innerHTML = `<div class="rec" data-max="6" data-idle="Record and compare"></div>
+    ${Hearing ? `<button type="button" class="btn quiet" data-hear>${icon("ear")}Can it understand me?</button>` : ""}<p class="heard" role="status"></p>
+    <p class="fine">${w.ipa && beats(w.ipa).length > 1 ? "The big dot is the part to say strongly. " : ""}Recordings stay on this device.${Hearing ? " “Can it understand me?” sends your voice to the speech service of your browser." : ""}</p>`;
+  recorder($(".rec", el), async mine => { if (await say(w.word) && mine.isConnected) mine.play().catch(() => {}); });
+  const button = $("[data-hear]", el), out = $(".heard", el);
+  if (!button) return;
+  let ear;
+  cleanup.push(() => ear?.abort());
+  button.onclick = () => {
+    if (ear) { ear.stop(); return; }
+    stopVoice();
+    const heard = [];
+    let trouble = "";
+    ear = new Hearing();
+    ear.lang = "en-GB"; ear.maxAlternatives = 5;
+    ear.onresult = e => { for (const r of e.results) for (const a of r) heard.push(a.transcript); };
+    ear.onerror = e => { trouble = e.error; };
+    ear.onend = () => {
+      ear = null;
+      if (!button.isConnected) return;
+      button.innerHTML = `${icon("ear")}Try again`;
+      const ok = heard.some(t => ` ${plain(t)} `.includes(` ${plain(w.word)} `));
+      out.className = `heard ${ok ? "yes" : ""}`;
+      out.innerHTML = ok ? `${icon("check")}Yes, it understood “${w.word}”.` : heard.length ? `It heard “${escapeText(heard[0])}”. Listen to the slow voice, then try once more.`
+        : trouble === "not-allowed" || trouble === "service-not-allowed" ? "The microphone is blocked here. Allow it in your browser, or use Record and compare." : trouble === "network" ? "This check needs internet. Record and compare works without it." : "It did not hear anything. Move closer and try again.";
+      if (ok) chime(659, 880);
+    };
+    button.innerHTML = `${icon("stop")}Listening, say the word`; out.textContent = "";
+    ear.start();
+  };
+}
+function sayGame(words, again) {
+  const queue = shuffle(words).sort((a, b) => step(a) - step(b)).slice(0, 6), total = queue.length;
+  const next = () => {
+    cleanup.splice(0).forEach(f => f()); stopVoice(); // let go of the microphone of the word before
+    const done = total - queue.length, w = queue.shift();
+    if (!w) return celebrate({ stars: 3, fact: `You said ${total} words out loud. Your mouth remembers them too.`, xp: total * 4, again });
+    app.innerHTML = `<div class="lesson"><div class="lesson-top"><a class="back" href="#/games">${icon("close")}Leave</a><progress max="${total}" value="${done}" aria-label="Say it: ${done} of ${total} done"></progress><span class="buddy">${petArt()}</span></div>
+      <section class="question"><h1 class="small">Listen, then say it</h1><p class="aloud">${w.word}</p><p class="sound">${w.ipa ? `<span lang="en-fonipa">/${w.ipa}/</span>${beatDots(w.ipa)}` : ""}</p><p>${w.meaning}</p>${replay(w.word)}<div class="aloud-panel"></div>
+      <div class="actions"><button class="btn" id="go">${icon("check")}${queue.length ? "I said it. Next word" : "I said it. Finish"}</button></div></section></div>`;
+    sayPanel($(".aloud-panel"), w);
+    $("#go").onclick = next;
+    window.scrollTo(0, 0);
+    say(w.word);
+  };
+  next();
+}
+
 /* ---------- quick answers: one minute of choices ---------- */
 function quickGame(words, again) {
   app.innerHTML = `<a class="back" href="#/games">${icon("close")}Leave</a><h1>Quick answers</h1><p class="race"><span><b id="score">0</b> right</span><i></i><span id="timer"></span></p><div id="quick"></div>`;
@@ -242,7 +315,7 @@ const LINK_ASK = {
   after: ({ link }) => ({ prompt: `What comes after “${link.word}”?`, body: "", choices: same(shuffle(NEXT)), long: true, answers: [link.next], note: `<p>${linkMarked(link, link.uses[1])}</p>${sayBtn(link.uses[1], "Sentence", "Hear the sentence")}` }),
   choose: q => ({ prompt: "Choose the connector", body: gapBody(q), choices: same(linkOptions(q.link)), answers: [q.link.word], note: gapNote(q) }),
   type: q => ({ prompt: "Fill the gap", body: `${gapBody(q)}<p>${q.link.job}. It starts with <b>${q.link.word[0]}</b>${["", "", " and has two words", " and has three words"][q.link.word.split(" ").length]}.</p>`, answers: [q.link.word], note: gapNote(q) }),
-  listen: q => ({ prompt: "Listen and write the missing connector", body: `${gapBody(q)}${sayBtn(q.text, "Play again")}`, answers: [q.link.word], first: q.text, note: gapNote(q) }),
+  listen: q => ({ prompt: "Listen and write the missing connector", body: `${gapBody(q)}${replay(q.text)}`, answers: [q.link.word], first: q.text, note: gapNote(q) }),
   fix: ({ fix }) => ({ prompt: "Which sentence is correct?", body: "", choices: same(shuffle([fix.right, ...fix.wrong])), long: true, answers: [fix.right], note: `<p>${fix.why}</p>` }),
   rewrite: ({ re }) => ({ prompt: "Keep the meaning. Write what is missing", body: `<p>${re.from}</p><p class="big">${re.to.replace("___", BLANK)}</p>`, answers: re.a, note: `<p>${re.why}</p>${re.a.length > 1 ? `<p>Also possible: ${re.a.slice(1).join(", ")}.</p>` : ""}` }),
   build: ({ link, text }) => ({ prompt: "Put the sentence in order", body: sayBtn(text, "Hear a hint", "Hear the sentence"), parts: text.split(" "), sep: " ", answers: [text], note: `<p>${link.tip}</p>` }),
@@ -250,7 +323,7 @@ const LINK_ASK = {
   when: ({ link }) => ({ prompt: `What is “${link.word}” for?`, body: "", choices: same(linkOptions(link).map(w => linkBy(w).job)), long: true, answers: [link.job], note: phraseNote(link) }),
   situation: ({ link }) => ({ prompt: "What would you say?", body: `<p class="big">${link.when}</p>`, choices: same(linkOptions(link)), long: true, answers: [link.word], note: phraseNote(link), then: link.word }),
   missing: ({ link }) => ({ prompt: "Write the missing word", body: `<p class="big">${linkGap(link, link.uses[0]).join(link.word.replace(link.key, BLANK))}</p><p>${link.job}. The word starts with <b>${link.key[0]}</b> and has ${link.key.length} letters.</p>`, answers: [link.key], note: phraseNote(link) }),
-  phrase: ({ link, text }) => ({ prompt: "Listen and write the missing phrase", body: `<p class="big">${linkGap(link, text).join(BLANK)}</p>${sayBtn(text, "Play again")}<p>It has ${link.word.split(" ").length} words.</p>`, answers: [link.word], first: text, note: phraseNote(link, text) }),
+  phrase: ({ link, text }) => ({ prompt: "Listen and write the missing phrase", body: `<p class="big">${linkGap(link, text).join(BLANK)}</p>${replay(text)}<p>It has ${link.word.split(" ").length} words.</p>`, answers: [link.word], first: text, note: phraseNote(link, text) }),
 };
 const halvesGame = (level, again) => matchGame(halvesFor(level?.set).map(([word, meaning]) => ({ word, meaning })), level, again, true);
 // Fill the gaps in all three ways: choose, write, and listen then write.

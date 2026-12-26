@@ -1,6 +1,19 @@
 // Pure helpers, no page access, so test.js can check them.
 const norm = s => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-const isRight = (q, answer) => q.options ? answer === q.a : q.a.some(a => norm(a) === norm(answer));
+// IELTS accepts American spelling too, so both spellings of the words in this app count as right.
+const AMERICAN = { flavor: "flavour", behavior: "behaviour", favorite: "favourite", center: "centre", centers: "centres", vapor: "vapour", emphasize: "emphasise", emphasizes: "emphasises", emphasized: "emphasised", incentivize: "incentivise", prioritize: "prioritise", organized: "organised", practiced: "practised", traveling: "travelling", traveled: "travelled", canceled: "cancelled", neighbors: "neighbours", harbor: "harbour", color: "colour", kilometers: "kilometres", organizer: "organiser", organizers: "organisers", organization: "organisation" };
+const plain = s => norm(s).split(" ").map(w => Object.hasOwn(AMERICAN, w) ? AMERICAN[w] : w).join(" ");
+const matches = (a, b) => plain(a) === plain(b);
+const isRight = (q, answer) => q.options ? answer === q.a : q.a.some(a => matches(a, answer));
+// Lines up two lists of letters or words. Returns, for each list, which pieces are also in the other one.
+function lineUp(a, b) {
+  const t = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0)), keep = [a.map(() => false), b.map(() => false)];
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  for (let i = 0, j = 0; i < a.length && j < b.length;) if (a[i] === b[j]) { keep[0][i++] = true; keep[1][j++] = true; } else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
+  return keep;
+}
+/* The beats of a word from its dictionary sounds: one entry for each syllable, true for the strong one. */
+const beats = ipa => [...ipa.matchAll(/(ˈ[^aɑɒɔəɜʌæeɪiuʊ]*)?(aɪə$|eɪ|aɪ|ɔɪ|aʊ|əʊ|eə|ɪə|[aɑɒɔəɜʌæeɪiuʊ]ː?|(?<=[tdbkʃ])[ln]$)/g)].map(m => !!m[1]);
 const wordCount = s => (s.match(/[^\s]*[\p{L}\p{N}][^\s]*/gu) || []).length;
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -37,7 +50,7 @@ function nextStep(old, right, today = new Date()) {
 const starsFor = (ratio, pass = 0) => ratio < pass ? 0 : ratio >= 0.9 ? 3 : ratio >= 0.7 ? 2 : 1;
 
 /* The trail: nine levels for every set of words, then nine for the connectors. The first level of each place is always open. */
-const PLACES = ["The valley", "The forest", "The lake", "The ridge", "The high pass", "The summit"];
+const PLACES = ["The valley", "The forest", "The lake", "The ridge", "The high pass", "The summit", "The harbour"];
 const LEVELS = [
   { kind: "meet", name: "First steps", about: "Meet five words" },
   { kind: "meet", name: "Further on", about: "Meet the rest" },
@@ -78,12 +91,17 @@ const TRAIL = PLACE_LIST.flatMap(p => p.levels.map((l, k) => ({ ...l, id: `${p.k
 const isOpen = (stars, n) => TRAIL[n].k === 0 || stars[TRAIL[n - 1].id] > 0;
 
 /* Quiz questions. Choices are the same kind of word where there are enough, so grammar does not give the answer away. */
+const INSTEAD = { picture: "meaning", like: "meaning", use: "gap", family: "recall", letters: "recall" }; // for words without a picture or a family
 function question(kind, w, pool) {
+  if (w.mine || kind === "family" && !FAMILY[w.word]) kind = INSTEAD[kind] || kind;
   const close = o => o.word === w.word || w.near?.includes(o.word) || o.near?.includes(w.word);
   const others = shuffle(pool.filter(o => !close(o))).sort((a, b) => (b.pos === w.pos) - (a.pos === w.pos)).slice(0, 3);
-  return { kind, w, options: ["picture", "meaning", "gap", "use", "like", "sound"].includes(kind) ? shuffle([w, ...others]) : null };
+  return { kind, w, form: kind === "family" ? shuffle(FAMILY[w.word])[0] : null, options: ["picture", "meaning", "gap", "use", "like", "sound"].includes(kind) ? shuffle([w, ...others]) : null };
 }
 const mixed = (words, kinds, pool) => { const ks = shuffle(kinds); return shuffle(words).map((w, i) => question(ks[i % ks.length], w, pool)); };
+// Review gets harder as a memory gets stronger: recognise it, use it, then write it from nothing.
+const reviewKinds = step => step < 2 ? ["picture", "meaning", "sound"] : step < 4 ? ["use", "like", "hear", "gap"] : ["recall", "family", "hear"];
+const reviewLink = (link, step) => ({ link, text: shuffle(link.uses)[0], kind: (courseOf(link) === "p" ? ["situation", "missing", "phrase"] : ["choose", "type", "listen"])[Math.min(2, step >> 1)] });
 // New words: see a card, then answer about it one card later, then all of them again.
 function meeting(words, pool) {
   const cards = words.map(w => ({ kind: "teach", w })), first = words.map((w, i) => question(i % 2 ? "meaning" : "picture", w, pool));
@@ -127,7 +145,7 @@ function audioFile(who, text) {
   return `audio/${who}-${norm(text).split(" ").slice(0, 5).join("-")}-${h.toString(36)}.mp3`;
 }
 const allAudio = () => [
-  ...SETS.flatMap(s => s.words).flatMap(w => [{ who: "A", text: w.word, ipa: w.ipa }, ...(w.combos || []).map(text => ({ who: "A", text, short: true })), ...[w.example, w.use].map(text => ({ who: "A", text }))]),
+  ...SETS.flatMap(s => s.words).flatMap(w => [{ who: "A", text: w.word, ipa: w.ipa }, ...(w.combos || []).map(text => ({ who: "A", text, short: true })), ...[w.example, w.use].map(text => ({ who: "A", text })), ...(FAMILY[w.word] || []).flatMap(([form, , text]) => [{ who: "A", text: form, short: true }, { who: "A", text }])]),
   ...LINKS.flatMap(c => [{ who: "A", text: c.word, short: true }, ...c.uses.map(text => ({ who: "A", text }))]),
   ...LISTENING.flatMap(x => x.lines.map(([who, text]) => ({ who, text }))),
   ...SPEAKING.flatMap(x => [...x.part1, ...x.part3].map(text => ({ who: "A", text }))),
@@ -155,3 +173,38 @@ const BADGES = [
   ["Strong memory", "Make 10 words strong", s => Object.values(s.words).filter(w => w.step >= 3).length >= 10, "brain"],
   ["It stays with you", "Master 10 words", s => Object.values(s.words).filter(w => w.step >= 5).length >= 10, "star"],
 ];
+
+/* Words the learner adds. Returns the word, or a sentence that says what to change. These texts go into the page, so
+   the letters that mean something in HTML are taken out here. */
+function ownWord(word, meaning, example, taken = []) {
+  const clean = (s, max) => String(s ?? "").replace(/[<>&"`]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  word = clean(word, 40).replace(/’/g, "'").toLowerCase(); meaning = clean(meaning, 160); example = clean(example, 200).replace(/’/g, "'");
+  if (!/^\p{L}[\p{L}' -]*$/u.test(word)) return "Write the word with letters only.";
+  if (taken.includes(word)) return `“${word}” is already in your words.`;
+  if (!meaning) return "Write what it means, in English if you can.";
+  if (!example.toLowerCase().includes(word)) return `Write a sentence with “${word}” exactly as you spelled it above.`;
+  return { word, meaning, example, mine: true };
+}
+
+/* A saved copy of the progress comes from a file, so nothing in it is trusted: only known names and sensible numbers are kept. */
+function readCopy(text) {
+  let raw;
+  try { raw = JSON.parse(text); } catch { return null; }
+  if (!raw || typeof raw !== "object" || !Number.isFinite(raw.xp) || !raw.stars || !raw.words) return null;
+  const num = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v) || 0))), day = /^\d{4}-\d\d-\d\d$/;
+  const map = (o, ok, value) => Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([k, v]) => ok(k, v)).map(([k, v]) => [k, value(v)]));
+  const memory = names => (k, v) => names.includes(k) && day.test(v?.due), kept = v => ({ step: num(v.step, 5), due: v.due });
+  const mine = [], words = SETS.flatMap(s => s.words).map(w => w.word), pet = raw.pet || {};
+  for (const w of Array.isArray(raw.mine) ? raw.mine.slice(0, 2000) : []) { const own = ownWord(w?.word, w?.meaning, w?.example, [...words, ...mine.map(m => m.word)]); if (own.word) mine.push(own); }
+  return {
+    xp: num(raw.xp, 1e7), goal: [40, 80, 150].includes(raw.goal) ? raw.goal : 80, sounds: raw.sounds !== false, mine,
+    days: map(raw.days, k => day.test(k), v => num(v, 1e5)),
+    words: map(raw.words, memory([...words, ...mine.map(m => m.word)]), kept), links: map(raw.links, memory(LINKS.map(c => c.word)), kept),
+    stars: map(raw.stars, k => TRAIL.some(l => l.id === k), v => num(v, 3)),
+    badges: map(raw.badges, (k, v) => BADGES.some(b => b[0] === k) && day.test(v), v => v),
+    done: map(raw.done, k => /^(listening|reading|writing|speaking)-\d{1,2}$/.test(k), v => v === true || num(v, 40)),
+    best: map(raw.best, k => ["match", "memory", "quick", "halves"].includes(k), v => num(v, 1e5)),
+    drafts: map(raw.drafts, k => WRITING.some(x => x.id === k), v => String(v).slice(0, 20000)),
+    pet: { kind: ["fox", "owl", "rabbit"].includes(pet.kind) ? pet.kind : "fox", colour: num(pet.colour, 4), name: String(pet.name ?? "").slice(0, 16), wear: WEAR.some(w => w[0] === pet.wear) ? pet.wear : "" },
+  };
+}
