@@ -8,13 +8,20 @@ self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener("activate", e => e.waitUntil(clients.claim()));
 
 // The page asks for this after it has loaded, so the voices never slow down the first screen.
-self.addEventListener("message", e => e.waitUntil((async () => {
+// It can ask again at any time: that only reports, or goes on where the last try stopped.
+let saving;
+self.addEventListener("message", e => e.waitUntil(saving ||= saveVoices().finally(() => { saving = null; })));
+async function saveVoices() {
   const cache = await caches.open(VOICES), have = new Set((await cache.keys()).map(r => r.url));
   const want = allAudio().map(c => new URL(audioFile(c.who, c.text), registration.scope).href), need = want.filter(u => !have.has(u));
+  let saved = want.length - need.length;
+  const tell = async () => { for (const c of await clients.matchAll({ includeUncontrolled: true })) c.postMessage({ saved, total: want.length }); };
+  await tell();
   await Promise.all([...have].filter(u => !want.includes(u)).map(u => cache.delete(u)));
-  await Promise.all([0, 1, 2, 3].map(async () => { for (let u; (u = need.pop());) await cache.add(new Request(u, { cache: "no-cache" })).catch(() => {}); })); // a missed one is fetched next time
-  if ((await cache.keys()).length === want.length) for (const name of await caches.keys()) if (/^wordtrail-voices/.test(name) && name !== VOICES) await caches.delete(name); // only this app's: other sites share the address
-})()));
+  await Promise.all([0, 1, 2, 3].map(async () => { for (let u; (u = need.pop());) await cache.add(new Request(u, { cache: "no-cache" })).then(() => { if (++saved % 5 === 0) tell(); }, () => {}); })); // a missed one is fetched next time
+  await tell();
+  if (saved === want.length) for (const name of await caches.keys()) if (/^wordtrail-voices/.test(name) && name !== VOICES) await caches.delete(name); // only this app's: other sites share the address
+}
 
 // Phones ask for sound in pieces, and iPhones refuse a whole file in reply.
 async function piece(response, range) {

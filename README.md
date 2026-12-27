@@ -31,6 +31,7 @@ People preparing for IELTS who are around B2 level and want to reach C1.
 - **Practice** for listening, reading, writing and speaking. Tap a studied word in a text to see its meaning
 - **Spaced review** with questions that get harder as a word gets stronger, a streak with a weekly rest day, a daily goal and a progress page
 - **A pet** that hatches and grows with your points
+- **Download button:** installs the app on a phone or computer and shows when everything is saved for use without internet
 - **A guide** to booking the real test on the official websites
 
 ## Technologies
@@ -50,6 +51,7 @@ HTML, CSS and JavaScript with no framework, a service worker for offline use, an
 
 - **Spaced review.** A correct answer brings a word back after 1, 3, 7, 14, then 30 days. A mistake makes it due again today. New words come back as choices; strong ones must be written from memory. Answering early does not move a word forward.
 - **Recorded voices.** Browser voices differ from one device to another, so the app uses 685 audio files that sound the same everywhere. Only the words you add yourself use the voice of your device.
+- **Offline.** After one visit the service worker keeps the pages and all the voices (about 12 MB) on the device. If a download stops, it goes on from the same place.
 - **Safe updates.** The service worker never mixes old and new files after an update.
 
 ## Run it locally
@@ -71,6 +73,7 @@ This checks the content and the learning rules, and reports anything missing, su
 ## Known limitations
 
 - Progress is saved only in the browser you use. Clearing its data deletes it, so the Progress page can save a copy to a file and open it on another device.
+- On iPhone and iPad an installed web app starts with empty progress, because Apple keeps it apart from the browser. The Download button offers to save a copy first.
 - The speech check uses the speech service of your browser, which may send your voice to its maker. Not every browser has one. Recordings for "Record and compare" never leave the device.
 - 69 words is a starting set, not a full IELTS syllabus.
 - The app does not mark writing or speaking the way an examiner would, and does not predict a band score.

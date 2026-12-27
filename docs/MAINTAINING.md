@@ -10,7 +10,7 @@ Progress is saved in the browser you use. Clearing that browser's data deletes i
 
 ## Online
 
-The app is at https://wafa-lgtm.github.io/wordtrail/. There is no server: after the first visit it is saved on the device and works offline (`sw.js`). After a commit, run `sh tools/publish.sh` to update it.
+The app is at https://wafa-lgtm.github.io/wordtrail/. There is no server: after the first visit it is saved on the device and works offline (`sw.js`). The Download button shows how much is saved and installs the app. After a commit, run `sh tools/publish.sh` to update it.
 
 ## Add a new set of words
 

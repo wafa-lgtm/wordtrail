@@ -12,6 +12,7 @@ function route() {
   cleanup = [];
   stopVoice();
   if (leaveBox.open) leaveBox.close(""); // the back button can leave the page behind it
+  if (getBox.open) getBox.close();
   document.getElementById("notice").hidden = true;
   toast("");
   let [page = "", ...args] = location.hash.replace(/^#\/?/, "").split("/");
@@ -134,7 +135,7 @@ function home() {
     }).join("")}</div>
     <div id="map">${trailMap(place)}</div>
     <p class="more"><a class="btn quiet" href="#/words/my">${icon("plus")}Add a word you met today</a></p>
-    ${location.protocol === "https:" && !matchMedia("(display-mode: standalone)").matches ? `<section class="install"><h2>${icon("phone")}Keep it on your phone</h2><p><b>iPhone:</b> in Safari, tap Share, then Add to Home Screen.<br><b>Android:</b> in Chrome, tap the three dots, then Add to Home screen.</p><p>It then opens like any other app, works without internet, and keeps your progress safe. Progress stays on this device.</p></section>` : ""}`;
+    ${ONLINE && !INSTALLED.matches ? `<section class="install"><h2>${icon("phone")}Use it without internet</h2><p>Put Wordtrail on your phone or computer. It then opens like any other app, even on a plane.</p><button type="button" class="btn" data-get>${icon("down")}Download</button></section>` : ""}`;
   const strip = $(".strip"), centre = b => strip.scrollTo({ left: b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2, behavior: calm.matches ? "auto" : "smooth" });
   $$("[data-place]").forEach(b => { b.onclick = () => {
     const to = PLACE_LIST.find(p => String(p.key) === b.dataset.place);
@@ -379,7 +380,54 @@ async function saveCopy() {
   const a = document.createElement("a"), url = URL.createObjectURL(file);
   a.href = url; a.download = file.name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  $("#copied").textContent = `Saved as ${file.name}. Keep it somewhere safe, like your email or cloud storage.`;
+  toast(`Saved as ${file.name}. Keep it somewhere safe, like your email or cloud storage.`, 6000);
 }
+
+/* ---------- download: put the app on the device, and show when it is ready to use without internet ---------- */
+const ONLINE = location.protocol !== "file:" && "serviceWorker" in navigator; // a copy opened from a folder is on the device already
+const INSTALLED = matchMedia("(display-mode: standalone)"), getBox = document.getElementById("download"), getBtn = document.getElementById("get");
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installer, stored = { saved: 0, total: 0 }, asking;
+const ready = () => stored.total > 0 && stored.saved === stored.total;
+const saveVoices = () => navigator.serviceWorker.ready.then(r => r.active.postMessage("voices"));
+function showStored() {
+  getBtn.hidden = !ONLINE || (INSTALLED.matches && (!stored.total || ready())); // an installed app that is complete needs no button
+  if (!getBox.open) return;
+  const text = ready() ? "Ready. Wordtrail works without internet on this device." : navigator.onLine ? "Saving the voices. Keep this open until the bar is full." : "No internet right now. Connect once to finish saving.";
+  if ($("#saving", getBox).textContent !== text) $("#saving", getBox).textContent = text;
+  $("progress", getBox).max = stored.total || 1; $("progress", getBox).value = stored.saved;
+  $(".count", getBox).textContent = stored.total ? `${stored.saved} of ${stored.total}` : "";
+  getBox.classList.toggle("ready", ready());
+}
+function openDownload() {
+  const how = INSTALLED.matches ? "" : installer ? `<p>It gets its own icon, and your progress stays.</p><div class="actions"><button type="button" class="btn" id="install">${icon("down")}Install the app</button></div>`
+    : APPLE ? `<ol><li>Tap ${icon("up")}<b>Share</b> in your browser.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Open Wordtrail from its new icon, with internet the first time.</li></ol>${state.xp ? `<p class="keep"><b>Keep your ${plural(state.xp, "point")}.</b> On iPhone and iPad the new app starts empty. Save a copy now, then open it in the new app, at the end of the Progress page.</p><div class="actions"><button type="button" class="btn quiet" id="take">${icon("down")}Save a copy</button></div>` : ""}`
+    : /Android/.test(navigator.userAgent) ? `<ol><li>Open this page in <b>Chrome</b>.</li><li>Tap the three dots at the top.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>`
+    : `<p>In Chrome or Edge, click the install icon at the end of the address bar. In another browser, bookmark this page: it opens without internet too.</p>`;
+  getBox.innerHTML = `<h2 id="download-title">Use it without internet</h2><p id="saving" role="status"></p><p class="store"><progress aria-label="Voices saved"></progress><span class="count"></span></p>${how}<form method="dialog"><button class="btn quiet">Close</button></form>`;
+  if (!getBox.open) getBox.showModal();
+  showStored();
+  saveVoices();
+  clearInterval(asking);
+  asking = setInterval(() => { if (!ready()) saveVoices(); showStored(); }, 4000); // phones stop long downloads, so ask again until it is complete
+  if ($("#install", getBox)) $("#install", getBox).onclick = () => { installer.prompt(); installer = null; getBox.close(); }; // the browser allows one question
+  if ($("#take", getBox)) $("#take", getBox).onclick = () => { getBox.close(); saveCopy(); };
+}
+getBox.onclose = () => clearInterval(asking);
+getBtn.innerHTML = `${icon("down")}<span>Download</span>`;
+getBtn.title = "Download, to use it without internet";
+document.addEventListener("click", e => { if (e.target.closest("#get, [data-get]")) openDownload(); });
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installer = e; if (getBox.open) openDownload(); });
+window.addEventListener("appinstalled", () => { installer = null; toast("Wordtrail is installed. Look for its icon on your device.", 6000); });
+if (ONLINE) navigator.serviceWorker.onmessage = ({ data }) => {
+  const before = stored.total && !ready();
+  stored = data;
+  showStored();
+  if (!ready()) return;
+  if (before && !getBox.open) toast("Everything is saved. Wordtrail now works without internet.", 5000);
+  // the letters were loaded before the app could save them, so ask for them once more
+  for (const { name } of performance.getEntriesByType("resource")) if (/fonts\.(googleapis|gstatic)\.com/.test(name)) fetch(name, { credentials: "omit" }).catch(() => {});
+};
+showStored();
 
 window.addEventListener("hashchange", route);

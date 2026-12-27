@@ -28,12 +28,14 @@
     <a href="#/progress"><span>Progress</span></a>
     <a href="#/apply"><span><i>How to </i>apply</span></a>
   </nav>
+  <button type="button" id="get" hidden></button>
   <button type="button" id="sounds"></button>
 </header>
 <p id="notice" role="alert" hidden></p>
 <main id="app" tabindex="-1"></main>
 <div id="toast" role="status"></div>
 <dialog id="leave" aria-labelledby="leave-title"><form method="dialog"><h2 id="leave-title">Leave this lesson?</h2><p>Your answers so far will not count.</p><div class="actions"><button class="btn" value="stay" autofocus>Keep going</button><button class="btn quiet" value="leave">Leave</button></div></form></dialog>
+<dialog id="download" aria-labelledby="download-title"></dialog>
 <script src="js/icons.js"></script>
 <script src="js/words.js"></script>
 <script src="js/connectors.js"></script>
@@ -48,8 +50,8 @@
 <script>
   document.querySelectorAll("nav a").forEach(a => a.insertAdjacentHTML("afterbegin", icon(a.hash.slice(2) || "trail")));
   route();
-  if (location.protocol === "https:" && "serviceWorker" in navigator) { // online copy only: save it on the device
-    navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(r => r.active.postMessage("voices")).catch(() => {});
+  if (ONLINE) { // save it on the device
+    navigator.serviceWorker.register("sw.js").then(saveVoices).catch(() => {});
     navigator.storage?.persist?.();
   }
 </script>
